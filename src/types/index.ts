@@ -1,0 +1,69 @@
+export type Role = 'admin' | 'evaluator' | 'student'
+
+export type AccountStatus = 'active' | 'inactive'
+
+export interface StudentLevel {
+  id: string
+  name: string
+}
+
+export interface Student {
+  id: string
+  studentId: string
+  username: string
+  fullName: string
+  levelId: string
+  status: AccountStatus
+  createdAt: string
+}
+
+export interface Evaluator {
+  id: string
+  username: string
+  fullName: string
+  status: AccountStatus
+  passwordHash: string
+  createdAt: string
+}
+
+export interface AdminAccount {
+  id: string
+  username: string
+  fullName: string
+}
+
+export type AccessMode = 'all' | 'assigned'
+
+export interface EvaluatorAssignment {
+  evaluatorId: string
+  mode: AccessMode
+  levelIds: string[]
+  studentIds: string[]
+}
+
+export type EvaluationStatus = 'completed' | 'not-completed'
+
+export interface EvaluationRecord {
+  id: string
+  evaluatorId: string
+  studentId: string
+  periodId: string
+  levelId: string
+  scores: Record<string, Record<string, number | null>>
+  submitted: boolean
+  updatedAt: string
+}
+
+/** The authenticated identity used across the app. */
+export interface SessionUser {
+  id: string
+  role: Role
+  username: string
+  fullName: string
+  studentId?: string
+  levelId?: string
+}
+
+export interface LocaleStrings {
+  [key: string]: string | LocaleStrings
+}

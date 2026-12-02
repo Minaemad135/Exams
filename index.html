@@ -1,0 +1,25 @@
+<!doctype html>
+<html lang="en" dir="ltr">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="theme-color" content="#78471F" />
+    <title>Student Evaluation Portal</title>
+    <script>
+      (function () {
+        try {
+          var prefs = JSON.parse(localStorage.getItem('sep.ui') || '{}')
+          var theme = (prefs.state && prefs.state.theme) || 'light'
+          var lang = (prefs.state && prefs.state.language) || 'en'
+          document.documentElement.classList.toggle('dark', theme === 'dark')
+          document.documentElement.lang = lang
+          document.documentElement.dir = lang === 'ar' ? 'rtl' : 'ltr'
+        } catch (e) {}
+      })()
+    </script>
+  </head>
+  <body>
+    <div id="root"></div>
+    <script type="module" src="/src/main.tsx"></script>
+  </body>
+</html>

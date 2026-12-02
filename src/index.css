@@ -1,0 +1,91 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+:root {
+  /* Light theme — warm accents on white / subtle grey surfaces */
+  --bg: 247 246 244;
+  --bg-subtle: 254 250 239;
+  --surface: 255 255 255;
+  --surface-2: 252 242 217;
+  --muted: 234 230 234;
+  --border: 230 224 218;
+  --text: 42 35 32;
+  --text-muted: 107 95 87;
+  --primary: 120 71 31;
+  --primary-fg: 254 250 239;
+  --primary-soft: 242 197 163;
+  --secondary: 178 143 111;
+  --accent: 242 197 163;
+  --success: 63 122 78;
+  --warning: 165 118 31;
+  --danger: 168 63 54;
+}
+
+.dark {
+  /* Dark theme — dark grey surfaces with warm accents */
+  --bg: 28 26 25;
+  --bg-subtle: 33 30 28;
+  --surface: 36 33 31;
+  --surface-2: 46 42 39;
+  --muted: 46 42 39;
+  --border: 58 53 49;
+  --text: 245 239 230;
+  --text-muted: 184 173 162;
+  --primary: 178 143 111;
+  --primary-fg: 28 26 25;
+  --primary-soft: 74 58 44;
+  --secondary: 242 197 163;
+  --accent: 120 71 31;
+  --success: 111 174 127;
+  --warning: 216 168 78;
+  --danger: 217 123 112;
+}
+
+@layer base {
+  * {
+    border-color: rgb(var(--border));
+  }
+
+  html {
+    -webkit-text-size-adjust: 100%;
+  }
+
+  body {
+    margin: 0;
+    min-height: 100vh;
+    background-color: rgb(var(--bg));
+    color: rgb(var(--text));
+    font-family:
+      Inter, 'Segoe UI', Tahoma, 'Noto Naskh Arabic', Arial, sans-serif;
+    -webkit-font-smoothing: antialiased;
+    text-rendering: optimizeLegibility;
+  }
+
+  :focus-visible {
+    outline: 2px solid rgb(var(--primary));
+    outline-offset: 2px;
+  }
+
+  ::selection {
+    background-color: rgb(var(--primary-soft));
+    color: rgb(var(--text));
+  }
+}
+
+@layer utilities {
+  .scrollbar-thin {
+    scrollbar-width: thin;
+    scrollbar-color: rgb(var(--border)) transparent;
+  }
+
+  .scrollbar-thin::-webkit-scrollbar {
+    width: 8px;
+    height: 8px;
+  }
+
+  .scrollbar-thin::-webkit-scrollbar-thumb {
+    background-color: rgb(var(--border));
+    border-radius: 9999px;
+  }
+}

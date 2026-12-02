@@ -1,0 +1,2090 @@
+# Canva AI Master Build Prompt — Student Evaluation Management Portal
+
+## 1. Project Overview
+
+Build a complete, modern, responsive **Student Evaluation Management Portal** for managing students, evaluators, tasks, evaluation scores, student results, and multiple evaluation periods.
+
+The portal must support three different user roles:
+
+1. **Admin**
+2. **Evaluator**
+3. **Student**
+
+The system will be used on desktop, tablet, and mobile devices.
+
+The project must initially be developed as a fully interactive frontend prototype using realistic illustrative sample data. Its architecture and data structures must be organized so that a real database, authentication system, and backend can be integrated later.
+
+Do not create a static landing page or a collection of non-functional screens. Build an actual interactive portal with working navigation, forms, filters, score inputs, dashboards, and role-specific interfaces.
+
+---
+
+# 2. Design and User Experience
+
+Create a simple, clean, professional interface.
+
+### Visual style
+- Modern dashboard design.
+- Clean typography.
+- White backgrounds and subtle grey surfaces in Light Mode.
+- Dark grey backgrounds with readable contrast in Dark Mode.
+- Consistent spacing, buttons, cards, tables, and input styles.
+- Minimal animations.
+- Avoid excessive gradients, decorations, and visual effects.
+- Prioritize readability and usability.
+
+### Themes
+Support exactly two themes:
+- Light Mode.
+- Dark Mode.
+
+Users can switch between them from the interface.
+
+Remember each user's theme preference.
+
+### Responsive design
+The interface must work properly on:
+- Desktop.
+- Laptop.
+- Tablet.
+- Mobile phones.
+
+On desktop, use a sidebar navigation menu.
+
+On mobile, use a compact navigation menu or drawer.
+
+Make tables responsive and ensure that score-entry forms are comfortable to use on small screens.
+
+### Language support
+Support two complete interface languages:
+
+- Arabic.
+- English.
+
+Add a language switcher.
+
+When Arabic is selected:
+- Use RTL layout.
+- Align navigation and content appropriately.
+- Use suitable Arabic typography.
+
+When English is selected:
+- Use LTR layout.
+
+Important:
+- Student names must remain exactly as stored in the database.
+- Student levels must remain exactly as stored.
+- Changing the interface language must never modify student records, task names, or scores.
+
+---
+
+# 3. Authentication and User Roles
+
+Create one unified login page.
+
+The system identifies the account role and redirects the user to the appropriate dashboard.
+
+### Admin
+- Login using username and password.
+- Full access to system management.
+- Can manage all students, evaluators, tasks, levels, periods, assignments, results, and settings.
+
+### Evaluator
+- Login using an individual username and password.
+- Can access only the students and evaluation records permitted by their assignments and permissions.
+- Cannot manage system-wide database content.
+
+### Student
+- Login using either Student ID or username.
+- No password is required for student login.
+- Provide one input field accepting either identifier.
+- Students can access only their own student portal.
+- Students cannot modify their personal information or scores.
+
+Important security distinction:
+Student login is intentionally simplified and does not provide password-based protection. Admin and Evaluator accounts must retain password-based authentication.
+
+For the prototype, provide a role-based demonstration login flow. Clearly structure the future integration for real authentication and backend-enforced permissions.
+
+Never store real passwords in frontend code or plain-text database fields.
+
+---
+
+# 4. Admin Dashboard
+
+Create a dedicated Admin Dashboard containing:
+
+### Statistics
+- Total students.
+- Total active students.
+- Total evaluators.
+- Total tasks.
+- Total evaluation periods.
+- Overall evaluation completion percentage.
+- Completed students.
+- Not Completed students.
+
+### Dashboard sections
+- Recent evaluation activity.
+- Global performance charts.
+- Completion statistics.
+- Performance by student level.
+- Performance by evaluator.
+- Current active evaluation period.
+- Quick access to important management pages.
+
+All statistics must be calculated from actual application data, not hardcoded numbers.
+
+Use illustrative sample data in the prototype.
+
+---
+
+# 5. Student Management
+
+Create a dedicated Students page.
+
+### Student information
+
+Each student must have:
+
+- Full name.
+- Unique Student ID.
+- Unique username.
+- Student level.
+- Account status (Active / Inactive).
+
+Students do not need profile pictures.
+
+Duplicate student names are allowed.
+
+Student IDs and usernames must be unique.
+
+### Student management operations
+
+Admin can:
+
+- Add a student manually.
+- Edit student information.
+- Change the student's level.
+- Change the student's username.
+- Activate or deactivate a student.
+- Import multiple students using Excel or CSV.
+- View student details and evaluation information.
+
+Do not provide permanent student deletion.
+
+### Student import
+
+Create a bulk-import interface with:
+
+1. File upload.
+2. Column identification and mapping.
+3. Import preview.
+4. Validation.
+5. Duplicate Student ID detection.
+6. Duplicate username detection.
+7. Missing required information detection.
+8. Success and failure reports.
+
+Allow Admin to review the imported information before saving it.
+
+### Student account creation
+
+Admin can create student usernames manually or generate usernames automatically.
+
+Student login does not require passwords.
+
+### Students page layout
+
+Provide two display modes:
+
+- Cards View.
+- Table View.
+
+Include:
+- Search by student name.
+- Search by Student ID.
+- Filter by level.
+- Filter by account status.
+- Filter by evaluation completion status.
+- Alphabetical sorting.
+- Highest and lowest score sorting.
+
+Display the student level clearly in both views.
+
+### Student profile
+
+Clicking a student opens a detailed student profile containing:
+
+- Personal information.
+- Student ID.
+- Username.
+- Level.
+- Account status.
+- Evaluation status.
+- Assigned tasks.
+- Previous scores.
+- Current evaluation period.
+- Evaluators assigned to the student.
+
+Admin can access all student information.
+
+---
+
+# 6. Student Levels Management
+
+Create a separate Student Levels page.
+
+Levels must be dynamic and manageable by Admin.
+
+Examples:
+- الثالث الابتدائي
+- الرابع الابتدائي
+- شباب
+- خريجين
+
+These are examples only, not a fixed list.
+
+Admin can:
+- Create new levels.
+- Edit existing levels.
+- View students in each level.
+- Assign tasks to levels.
+- Manage level-based assignments.
+
+Changing a student's level must not modify their previous evaluation records.
+
+Previous periods must retain the student's original level.
+
+---
+
+# 7. Evaluator Management
+
+Create a dedicated Evaluators / Accounts page.
+
+Each evaluator has an individual account.
+
+### Evaluator information
+
+- Username.
+- Password.
+- Full name / Display name.
+- Account status (Active / Inactive).
+
+### Admin operations
+
+Admin can:
+- Create evaluator accounts manually.
+- Import evaluators using Excel or CSV.
+- Edit evaluator information.
+- Reset evaluator passwords.
+- Activate or deactivate evaluator accounts.
+- Delete evaluator accounts with appropriate safeguards.
+- View each evaluator's assigned students.
+- View evaluator evaluation statistics.
+- Compare evaluator performance.
+
+Each evaluator must have an independent account.
+
+Evaluator accounts require passwords.
+
+### Evaluator import
+
+Support:
+- Excel and CSV uploads.
+- Column mapping.
+- Preview before saving.
+- Duplicate username validation.
+- Missing information validation.
+- Import success and failure reports.
+
+---
+
+# 8. Evaluator Student Access and Assignments
+
+Admin must be able to configure student access individually for each evaluator.
+
+Support two access modes:
+
+### Mode 1: All Students
+The evaluator can access all active students.
+
+### Mode 2: Assigned Students Only
+The evaluator can access only specifically assigned students.
+
+Admin must be able to assign:
+
+- Individual students.
+- Entire student levels.
+
+Allow both assignment methods together.
+
+Example:
+
+Admin assigns all students in الثالث الابتدائي to an evaluator, then adds one specific student from الرابع الابتدائي.
+
+Admin can subsequently adjust individual assignments without changing the entire level assignment.
+
+Multiple evaluators can be assigned to the same student.
+
+### Evaluator privacy
+
+Evaluators can see the names of other evaluators assigned to the same student.
+
+However:
+- They cannot see other evaluators' scores.
+- They cannot see other evaluators' evaluation details.
+- Each evaluator can access only their own evaluation records.
+
+Removing a student's assignment must not delete any previous evaluation records.
+
+Permissions must eventually be enforced by the backend/database, not just by hiding interface elements.
+
+---
+
+# 9. Tasks Management
+
+Create a separate Tasks page.
+
+Tasks must be managed by Admin.
+
+### Task information
+
+Each task contains:
+
+- Task name.
+- Optional description.
+- Assigned student levels.
+- Evaluation period.
+- Task status (Active / Inactive).
+- Evaluation fields.
+- Maximum score for each field.
+
+### Task assignment types
+
+Support both:
+
+**Common Tasks**
+
+Tasks shared by all student levels.
+
+**Level-Specific Tasks**
+
+Tasks assigned only to selected levels.
+
+Both types must work together.
+
+For each student, the available tasks are:
+
+Common tasks + tasks assigned to that student's level.
+
+### Task management
+
+Admin can:
+- Create tasks manually.
+- Edit tasks.
+- Delete tasks with appropriate safeguards.
+- Activate or deactivate tasks.
+- Assign tasks to one or more levels.
+- Reassign tasks to other levels.
+- Assign tasks to evaluation periods.
+- Reuse existing evaluation fields.
+
+### Bulk task import
+
+Support Excel and CSV imports.
+
+Import information must include:
+- Task names.
+- Descriptions.
+- Assigned levels.
+- Evaluation periods.
+- Evaluation fields.
+- Maximum points for each field.
+
+Validate incomplete records and duplicate data before saving.
+
+---
+
+# 10. Evaluation Fields Management
+
+Create a separate Evaluation Fields page.
+
+Admin can create reusable evaluation fields and task-specific fields.
+
+Examples:
+- Commitment.
+- Quality.
+- Creativity.
+- Accuracy.
+- Presentation.
+
+Each field has:
+- Field name.
+- Maximum score.
+- Optional description.
+
+Allow evaluation fields to be reused across multiple tasks.
+
+### Mandatory scoring rule
+
+The maximum scores of all fields within each task must add up to exactly 10.
+
+Examples:
+
+Task A:
+- Commitment: 7.
+- Quality: 3.
+- Total: 10.
+
+Task B:
+- Creativity: 4.
+- Accuracy: 4.
+- Presentation: 2.
+- Total: 10.
+
+Do not allow a task to be activated if its field maximums do not add up to exactly 10.
+
+---
+
+# 11. Evaluation Management
+
+Create a dedicated Evaluation page for Evaluators.
+
+This is one of the most important sections of the portal.
+
+### Student selection
+
+Evaluators can:
+- View their accessible students.
+- Search students by name or Student ID.
+- Filter by level.
+- Filter by Completed / Not Completed.
+- Open any student to evaluate them.
+
+### Evaluation navigation
+
+Support both navigation methods:
+
+1. Return to the student list and open another student.
+2. Use Previous Student / Next Student buttons inside the evaluation page.
+
+Evaluators can move to another student at any time, even if the current evaluation is incomplete.
+
+Automatically save partial progress before navigation.
+
+Do not display a warning or confirmation dialog when moving to another student.
+
+### Evaluation workflow
+
+Support two evaluation modes:
+
+**Mode A: One Task at a Time**
+
+- Display one task.
+- Display its evaluation fields.
+- Provide Previous Task / Next Task navigation.
+- Show progress.
+- Show the current task total.
+
+**Mode B: All Tasks Together**
+
+- Display all tasks on one page.
+- Allow the evaluator to enter and review scores for all tasks.
+- Allow editing of previous scores.
+
+Provide a switch between both modes.
+
+### Score entry
+
+Use manual number input fields.
+
+Do not use dropdown score selection.
+
+Scoring rules:
+
+- Scores must be whole numbers only.
+- Minimum score is 0.
+- Maximum score is the configured maximum for that field.
+- Negative values are not allowed.
+- Decimal values are not allowed.
+- Scores above the maximum are not allowed.
+
+Examples:
+- 0 is valid.
+- 5 is valid.
+- 10 is valid when the maximum is 10.
+- 7.5 is invalid.
+
+### Task completion rules
+
+A task is considered Completed only when every evaluation field has a score.
+
+A score of zero counts as a valid completed field.
+
+If even one field is blank, the task remains Not Completed.
+
+Evaluators can partially complete tasks.
+
+Partial scores must be saved automatically and remain available when the evaluator returns.
+
+### Auto-save
+
+Automatically save scores whenever they change.
+
+The system must:
+- Save partial progress.
+- Preserve previously entered scores.
+- Allow evaluators to leave and return.
+- Avoid creating duplicate evaluation records.
+
+### Evaluation records
+
+Each evaluator has one evaluation record per student per evaluation period.
+
+Revisiting the same student must update the existing record.
+
+Different evaluators must have separate records for the same student.
+
+Only the latest saved scores need to be stored. Do not create a score-change history or audit timeline.
+
+### Submission
+
+Include a final Submit Evaluation button.
+
+When all assigned tasks have been evaluated and the evaluator submits:
+
+- Display a success message.
+- Mark the evaluation as Completed.
+- Update relevant statistics.
+
+Do not create an additional confirmation summary screen.
+
+Evaluators can still reopen and edit completed evaluations at any time, provided the evaluation period is open.
+
+### Live score display
+
+While entering scores, show:
+
+- Individual field scores.
+- Current task total out of 10.
+- Overall student score.
+- Number of completed tasks.
+- Number of incomplete tasks.
+- Overall evaluation progress.
+
+Update calculations immediately after every score change.
+
+### Comments
+
+Do not include:
+- General student comments.
+- Task-specific comments.
+- Notes.
+- Written feedback fields.
+
+The evaluation process is scores only.
+
+---
+
+# 12. Evaluation Status Rules
+
+Use exactly two evaluation statuses:
+
+**Completed**
+
+All assigned tasks have every required field scored.
+
+**Not Completed**
+
+At least one assigned task is missing one or more field scores.
+
+Status is calculated separately for each evaluator/student/period combination.
+
+The calculation must consider only tasks assigned to that student for that period.
+
+If a score is removed or a task becomes incomplete, recalculate the status automatically.
+
+---
+
+# 13. Evaluator Dashboard
+
+Create a dedicated Evaluator Dashboard.
+
+Display:
+
+- Total assigned students.
+- Completed students.
+- Not Completed students.
+- Overall average score.
+- Recently evaluated students.
+- Quick access to unfinished evaluations.
+- Evaluation progress.
+
+All statistics must be based only on the logged-in evaluator's records.
+
+Do not expose other evaluators' results.
+
+---
+
+# 14. Results and Analytics
+
+Create separate results pages for Admin and Evaluators.
+
+## Evaluator: My Results
+
+Display only the logged-in evaluator's evaluation records.
+
+Include:
+
+- Student name.
+- Student ID.
+- Student level.
+- Evaluation status.
+- Overall score.
+- Task scores.
+
+Support:
+- Overview table.
+- Student detail view.
+- Search by name or ID.
+- Level filter.
+- Task filter.
+- Completion-status filter.
+- Alphabetical sorting.
+- Highest and lowest score sorting.
+
+Clicking a student opens their detailed results.
+
+Show:
+- Task names.
+- Individual field scores.
+- Task totals.
+- Overall score.
+- Previous saved scores.
+
+Allow editing previous scores from the evaluation interface.
+
+## Admin: Global Results
+
+Admin can view all evaluation records across all evaluators.
+
+Include:
+- All students.
+- All evaluators.
+- All evaluation periods.
+- All levels.
+- All tasks.
+- Evaluation completion.
+- Overall scores.
+- Individual field scores.
+- Task totals.
+
+Provide filters for:
+- Evaluator.
+- Student level.
+- Student.
+- Task.
+- Evaluation period.
+- Completion status.
+
+### Analytics
+
+Provide useful, simple analytics:
+
+- Total students evaluated.
+- Total tasks evaluated.
+- Average score.
+- Task completion percentage.
+- Completed student count.
+- Incomplete student count.
+- Average score per task.
+- Highest-performing students.
+- Lowest-performing students.
+- Score distribution.
+- Evaluator performance statistics.
+- Evaluator comparisons.
+- Level-based performance.
+
+Evaluator analytics must be based only on their own records.
+
+Admin analytics must include all evaluators and all relevant records.
+
+All analytics must be calculated from the underlying data.
+
+---
+
+# 15. Multiple Evaluation Periods
+
+Create a separate Evaluation Periods management page.
+
+Admin can create multiple evaluation periods.
+
+Examples:
+- First Semester.
+- Second Semester.
+- Final Evaluation.
+
+Each period has:
+- Period name.
+- Start date.
+- End date.
+- Status.
+- Associated tasks.
+- Evaluation records.
+- Publication status.
+
+### Active period rule
+
+Only one evaluation period can be active at a time.
+
+Admin controls which period is active.
+
+Evaluators can work only in the active period.
+
+Previous periods remain available for historical records, results, and analytics.
+
+### Closing a period
+
+When Admin closes a period:
+
+- Evaluators cannot edit its scores.
+- Admin can still edit scores.
+- Existing evaluation records remain saved.
+- Unpublished results remain hidden from students.
+- Previously published results remain visible.
+
+### Reopening a period
+
+Admin can reopen a closed period.
+
+When reopened:
+- Evaluators regain editing access.
+- Existing scores remain saved.
+- Completion status and progress are preserved.
+
+### Copying periods
+
+Allow Admin to duplicate a previous evaluation period.
+
+Copy:
+- Tasks.
+- Task descriptions.
+- Assigned levels.
+- Evaluation fields.
+- Maximum scores.
+- Task settings.
+
+Allow Admin to edit the new period before activating it.
+
+Do not copy previous student scores or evaluation records into the new period.
+
+### Changing student levels
+
+Admin can change a student's level between evaluation periods.
+
+The student's new level determines the tasks assigned in the next period.
+
+Previous periods must preserve the original level and results.
+
+### Adding students during an active period
+
+Support both automatic inclusion and manual control.
+
+When Admin creates or imports a student during an active period:
+- The system can automatically include them based on their level.
+- Admin can manually add or exclude them from the active period.
+- Their evaluation status starts as Not Completed.
+
+Deactivated students must be excluded from new evaluation assignments by default.
+
+---
+
+# 16. Student Results Publication System
+
+Students must not see evaluation results immediately when evaluators enter scores.
+
+All student-facing results must pass through Admin approval and publication.
+
+### Publication workflow
+
+1. Evaluators enter scores.
+2. Evaluators submit completed evaluations.
+3. Results remain hidden from students.
+4. Admin reviews the results.
+5. Admin approves and publishes the results for a selected level.
+6. Students in that level can view their published results.
+
+### Publication method
+
+Admin publishes results for an entire student level at once.
+
+Do not provide individual student publication as the normal publication workflow.
+
+Before publishing, show a review page containing the eligible students and their results.
+
+Make the publication action clear and deliberate.
+
+### After publication
+
+Admin can:
+- Edit results while they remain visible to students.
+- Temporarily unpublish an entire level.
+- Make corrections.
+- Publish the level again.
+
+Students must see the latest published results.
+
+### Important publication rules
+
+- Closing an evaluation period must not automatically publish results.
+- Unpublished results must remain hidden.
+- Previously published results remain visible unless Admin temporarily unpublishes them.
+- Admin corrections must update the results shown to students after publication.
+
+Where multiple evaluators have evaluated the same student, preserve their independent evaluation records. The student-facing result must be the final Admin-approved published result, without exposing individual evaluator scores or identities.
+
+---
+
+# 17. Student Portal
+
+Create a separate, simple Student Portal.
+
+Students must have a completely different interface from Admin and Evaluators.
+
+### Student login
+
+One input field accepting:
+- Student ID.
+- Username.
+
+No password required.
+
+### Student dashboard
+
+Display:
+- Student name.
+- Student ID.
+- Student level.
+- Latest published evaluation period.
+- Period start and end dates.
+- Overall score.
+- Task results.
+
+### Student results page
+
+Students can see:
+
+- Overall score.
+- Individual task scores.
+- Task completion status.
+- Evaluation period name.
+- Evaluation period dates.
+
+Do not show:
+- Individual evaluation-field breakdowns.
+- Evaluator names.
+- Evaluator-specific scores.
+- Other students' information.
+- Student rankings.
+- Comparisons with other students.
+
+### Student result visibility
+
+Students can see only the latest published evaluation period.
+
+When a newer period is published, it replaces the previous period displayed in the student portal.
+
+Previous period records must remain in the database for Admin and Evaluator access.
+
+### Student permissions
+
+Students can only view their own published results.
+
+They cannot:
+- Edit scores.
+- Edit personal information.
+- Change their Student ID.
+- Change their username.
+- Manage their account.
+- Access Admin or Evaluator pages.
+
+### Student exports
+
+Students must not be able to:
+- Download PDF results.
+- Download Excel results.
+- Export results.
+- Use portal export or print functions.
+
+Results are viewable online only.
+
+---
+
+# 18. Admin Student Preview and Login as Student
+
+Admin must have two separate options:
+
+### Student Preview
+
+Admin can preview the student portal to understand exactly what students see.
+
+Preview mode is read-only.
+
+### Login as Student
+
+Admin can enter the student portal as a selected student for troubleshooting.
+
+Show a clear, persistent banner:
+
+"Admin Viewing as Student"
+
+Provide an obvious button to return to Admin mode.
+
+Do not allow actions in this mode to modify student account details or evaluation scores.
+
+### Publication restrictions
+
+Even when Admin previews or enters the portal as a student:
+
+- Only published results may appear.
+- Unpublished results must remain hidden.
+- Admin must not use student mode to bypass the publication system.
+
+Admin can still view unpublished results through the normal Admin Results pages.
+
+---
+
+# 19. Exporting Results
+
+Provide export functionality for Admin and Evaluators only.
+
+Support both:
+
+- Excel (.xlsx).
+- PDF.
+
+Use professional, well-formatted reports.
+
+Support Arabic and English text, including proper RTL PDF layout.
+
+### Evaluator exports
+
+Evaluators can export:
+- Their own results.
+- Individual student PDF reports.
+- Complete student summary PDFs.
+- Filtered results by student level.
+- Filtered results by completion status.
+- Evaluation summaries.
+
+Evaluators must never export other evaluators' scores or private records.
+
+### Admin exports
+
+Admin can export:
+- Global results.
+- Filtered results by evaluator.
+- Filtered results by level.
+- Filtered results by task.
+- Global analytics.
+- Individual student reports.
+- Complete student summaries.
+
+### Report information
+
+Include relevant information:
+
+- Student name.
+- Student ID.
+- Student level.
+- Evaluator name, where appropriate.
+- Evaluation period.
+- Task names.
+- Individual evaluation-field scores.
+- Task totals.
+- Overall score.
+- Export date.
+
+Use clean tables, readable headings, page numbers, and professional formatting.
+
+Always enforce role permissions before exporting.
+
+---
+
+# 20. Navigation Structure
+
+Use separate pages for different features. Do not put all functionality on one crowded page.
+
+## Admin Navigation
+
+1. Dashboard.
+2. Students.
+3. Student Levels.
+4. Tasks.
+5. Evaluation Fields.
+6. Evaluators / Accounts.
+7. Assignments.
+8. Evaluation Periods.
+9. Global Results & Analytics.
+10. Publish Results.
+11. Student Preview / Login as Student.
+12. Settings.
+
+## Evaluator Navigation
+
+1. Dashboard.
+2. Students.
+3. Evaluation.
+4. My Results & Analytics.
+5. Settings.
+
+## Student Navigation
+
+1. Dashboard.
+2. My Results.
+3. Settings.
+
+Use role-specific navigation.
+
+Never show management pages to students.
+
+---
+
+# 21. Settings
+
+Create a Settings page with relevant options.
+
+Include:
+- Language selection.
+- Theme selection (Light / Dark).
+- Account information.
+- Display preferences.
+
+Admin can manage system-wide settings where appropriate.
+
+Each user's personal language and theme preferences should be saved independently.
+
+---
+
+# 22. Database and Application Architecture
+
+Build the frontend in a way that can later connect to a real database.
+
+Use a clear, organized data structure.
+
+Suggested entities:
+
+- Users.
+- Roles.
+- Students.
+- Student Levels.
+- Evaluators.
+- Tasks.
+- Evaluation Fields.
+- Task Field Configurations.
+- Evaluator Assignments.
+- Evaluation Periods.
+- Period Task Configurations.
+- Student Period Enrollments.
+- Evaluations.
+- Evaluation Field Scores.
+- Result Publications.
+- Published Student Results.
+- User Preferences.
+
+### Important relationships
+
+- A student belongs to a level.
+- An evaluator can access all students or assigned students.
+- A student can have multiple evaluators.
+- A task can belong to multiple levels.
+- A task has multiple evaluation fields.
+- A task belongs to an evaluation period.
+- An evaluation belongs to one student, one evaluator, and one period.
+- Each evaluator/student/period combination has one evaluation record.
+- Each evaluation contains scores for its assigned task fields.
+- A published result belongs to a student and an evaluation period.
+- Each period retains its own historical records.
+
+### Data consistency
+
+Implement validation for:
+- Unique Student IDs.
+- Unique usernames.
+- Valid evaluator assignments.
+- Valid task-level assignments.
+- Field maximums totaling exactly 10.
+- Whole-number scores.
+- Scores within permitted limits.
+- Correct evaluation completion.
+- Correct period status.
+- Publication permissions.
+
+Do not use interface visibility as the only permission mechanism in the future integrated system.
+
+---
+
+# 23. Development Stages
+
+## Stage 1: Complete Functional Frontend Prototype
+
+Build the complete portal with:
+
+- All three roles.
+- Role-specific login flows.
+- Admin dashboard.
+- Evaluator dashboard.
+- Student dashboard.
+- Student management.
+- Level management.
+- Task management.
+- Evaluation field management.
+- Evaluator management.
+- Assignments.
+- Evaluation periods.
+- Score entry.
+- Automatic score calculations.
+- Auto-save simulation.
+- Results pages.
+- Analytics.
+- Student result publication.
+- Student preview and login-as-student modes.
+- Excel/PDF export interface.
+- Arabic and English.
+- RTL and LTR.
+- Light and Dark themes.
+- Responsive desktop and mobile layouts.
+
+Use realistic illustrative sample data.
+
+Make all major buttons, navigation items, filters, forms, and interactions functional in the prototype.
+
+Clearly distinguish sample data from real persistent data.
+
+Do not pretend that the frontend prototype already has real database persistence or secure authentication.
+
+## Stage 2: Real Database and Authentication Integration
+
+Prepare the application for future integration with:
+
+- Real username/password authentication for Admin and Evaluators.
+- Simplified Student ID / username login.
+- Database-driven student records.
+- Database-driven student levels.
+- Database-driven tasks.
+- Database-driven evaluation fields.
+- Evaluator assignments.
+- Evaluation period management.
+- Persistent score storage.
+- Automatic score saving and retrieval.
+- Real result publication.
+- Real Excel/PDF exports.
+- Real analytics calculated from database records.
+- Backend-enforced role permissions.
+
+Keep the frontend components and data logic organized so that connecting a real backend does not require rebuilding the entire interface.
+
+---
+
+# 24. Final Quality Requirements
+
+Before considering the portal complete, verify the following:
+
+1. All three roles have different dashboards and permissions.
+2. Admin can manage all required records.
+3. Evaluators can access only permitted students.
+4. Evaluators cannot see other evaluators' scores.
+5. Evaluators can see the names of other evaluators assigned to the same student.
+6. Student IDs and usernames are unique.
+7. Students can log in using either identifier without a password.
+8. Every task has field maximums totaling exactly 10.
+9. Scores accept whole numbers only.
+10. Zero is a valid score.
+11. A task is completed only when every field has a score.
+12. Partial progress is automatically saved.
+13. Reopening an evaluation displays its previous scores.
+14. Evaluators can edit completed evaluations.
+15. Evaluation status updates automatically.
+16. Only one evaluation period can be active at a time.
+17. Closed periods can be reopened by Admin.
+18. Only Admin can edit scores in closed periods.
+19. Unpublished results are never visible to students.
+20. Admin publishes results by level.
+21. Students see only the latest published period.
+22. Students see only their own overall and task scores.
+23. Students cannot export or download results.
+24. Admin and Evaluators can export permitted results in Excel and PDF.
+25. Arabic RTL and English LTR both work correctly.
+26. Light and Dark themes both work correctly.
+27. All pages work on desktop and mobile.
+28. All dashboards and analytics reflect the actual application data.
+
+## Final Instruction
+
+Build this as a complete student evaluation management application, not just a visual dashboard.
+
+Prioritize functionality, data consistency, clear role permissions, and a simple user experience.
+
+Keep the design professional and uncluttered.
+
+Do not remove features to simplify the prototype. If a feature cannot be fully connected to a real backend within Canva, implement the best functional frontend simulation and clearly structure it for future integration.
+
+Use realistic sample data to demonstrate the complete workflow from student creation, evaluator assignment, task evaluation, Admin review and publication, to student result viewing.
+
+
+
+
+
+
+# Student Evaluation Portal — 8 Mini Prompts
+
+## PROMPT 1 — Project Foundation, Design & Login
+**Goal:** Build the foundation of the Student Evaluation Management Portal.
+Create a modern, professional, responsive Student Evaluation Management Portal.
+The application has three roles:
+1. Admin
+2. Evaluator
+3. Student
+### Design requirements
+- Clean, simple, professional dashboard design.
+- Light Mode and Dark Mode only.
+- White and subtle grey surfaces in Light Mode.
+- Dark grey surfaces with readable contrast in Dark Mode.
+- Responsive desktop, tablet, and mobile layouts.
+- Sidebar navigation on desktop.
+- Compact navigation drawer on mobile.
+- Minimal animations and no excessive gradients.
+- Consistent typography, spacing, buttons, forms, and cards.
+### Languages
+Support:
+- Arabic with complete RTL layout.
+- English with complete LTR layout.
+Add a language switcher and preserve user preferences.
+Changing the interface language must never change stored student names, levels, tasks, or scores.
+### Authentication
+Create one unified login page.
+**Admin:**
+- Username and password.
+**Evaluator:**
+- Individual username and password.
+**Student:**
+- One input field accepting either Student ID or username.
+- No password required.
+After login, automatically redirect users to their role-specific dashboards.
+For now, implement a frontend demonstration login system with sample accounts.
+Keep the authentication structure ready for future real backend integration.
+### Initial navigation
+Admin:
+- Dashboard
+- Students
+- Student Levels
+- Tasks
+- Evaluation Fields
+- Evaluators
+- Assignments
+- Evaluation Periods
+- Global Results
+- Publish Results
+- Settings
+Evaluator:
+- Dashboard
+- Students
+- Evaluation
+- My Results
+- Settings
+Student:
+- Dashboard
+- My Results
+- Settings
+### Important instructions
+- Build a real interactive application, not a static mockup.
+- Keep each feature on its own page.
+- Do not put all features on one crowded screen.
+- Use reusable components.
+- Use realistic illustrative sample data.
+- Keep the project organized for future database integration.
+Do not implement all management features yet. Focus on the foundation, design, navigation, login, themes, and language switching.
+**Preservation rule:** This is the first stage. Establish the design system and application structure so all later features use the same layout and styling.
+
+---
+
+## PROMPT 2 — Admin Student & Evaluator Management
+Continue working on the existing project.
+Do not redesign or rebuild the application. Preserve all existing pages, navigation, styling, themes, language switching, and login functionality.
+Implement the Admin management features.
+### A. Students Management
+Create a complete Students page.
+Each student has:
+- Full name.
+- Unique Student ID.
+- Unique username.
+- Student level.
+- Account status: Active / Inactive.
+No student photos are needed.
+Duplicate student names are allowed, but Student IDs and usernames must be unique.
+Admin can:
+- Add students manually.
+- Edit student information.
+- Change their level.
+- Change their username.
+- Activate or deactivate students.
+- View detailed student profiles.
+Do not provide permanent student deletion.
+### Student import
+Support Excel and CSV imports.
+Include:
+1. File upload.
+2. Column mapping.
+3. Preview before saving.
+4. Duplicate Student ID detection.
+5. Duplicate username detection.
+6. Missing information validation.
+7. Import success and failure reports.
+Allow manual username creation or automatic username generation.
+Students do not need passwords.
+### Students page interface
+Provide:
+- Cards View.
+- Table View.
+- Search by student name or Student ID.
+- Level filters.
+- Account status filters.
+- Evaluation status filters.
+- Alphabetical sorting.
+- Highest/lowest score sorting.
+Student profiles should display:
+- Personal information.
+- Student ID.
+- Username.
+- Level.
+- Account status.
+- Assigned tasks.
+- Evaluation status.
+- Previous scores.
+- Current period.
+- Assigned evaluator names.
+### B. Student Levels
+Create a separate Student Levels page.
+Levels must be dynamic.
+Examples:
+- الثالث الابتدائي
+- الرابع الابتدائي
+- شباب
+- خريجين
+Admin can create, edit, and manage levels.
+Changing a student's level must not change their historical results or previously recorded levels.
+### C. Evaluator Management
+Create a separate Evaluators / Accounts page.
+Each evaluator has:
+- Username.
+- Password.
+- Full name.
+- Active / Inactive status.
+Admin can:
+- Create evaluator accounts.
+- Edit evaluator information.
+- Reset passwords.
+- Activate/deactivate accounts.
+- Delete accounts with safeguards.
+- View assigned students.
+- View evaluation statistics.
+Support Excel and CSV imports with:
+- Column mapping.
+- Preview.
+- Duplicate username validation.
+- Missing information validation.
+- Import reports.
+### D. Evaluator Assignments
+Implement two access modes, configurable individually for each evaluator:
+**1. All Students**
+Evaluator can access all active students.
+**2. Assigned Students Only**
+Evaluator can access only assigned students.
+Support both:
+- Assign individual students.
+- Assign entire student levels.
+Allow both methods together.
+Example: Assign all students in الثالث الابتدائي, then add one student from الرابع الابتدائي.
+Admin must be able to modify individual assignments afterward.
+Multiple evaluators can be assigned to the same student.
+Evaluators can see the names of other evaluators assigned to the same student, but cannot see their scores or evaluation details.
+Removing an assignment must not delete historical evaluations.
+### Permissions
+Evaluators must only see their own scores and evaluation records.
+Admin has full access.
+Students must not have access to any of these management pages.
+Implement the permissions in the prototype and structure them for future backend enforcement.
+---
+
+## PROMPT 3 — Tasks & Evaluation Fields Management
+Continue modifying the existing project.
+Preserve all existing functionality and design.
+Now implement Tasks Management and Evaluation Fields Management.
+### A. Tasks Management
+Create a separate Tasks page.
+Each task contains:
+- Task name.
+- Optional description.
+- Assigned student levels.
+- Evaluation period.
+- Active / Inactive status.
+- Evaluation fields.
+- Maximum score for each field.
+Admin can:
+- Create tasks.
+- Edit tasks.
+- Delete tasks with safeguards.
+- Activate/deactivate tasks.
+- Assign tasks to multiple levels.
+- Reassign tasks.
+- Assign tasks to evaluation periods.
+- Reuse evaluation fields.
+### Task types
+Support both types:
+**Common Tasks:** Shared by all student levels.
+**Level-Specific Tasks:** Assigned only to selected levels.
+Both must work together.
+Every student receives:
+Common tasks + tasks assigned to their level.
+### B. Evaluation Fields
+Create a separate Evaluation Fields page.
+Admin can create reusable fields and task-specific fields.
+Examples:
+- Commitment.
+- Quality.
+- Creativity.
+- Accuracy.
+- Presentation.
+Each field contains:
+- Field name.
+- Maximum score.
+- Optional description.
+Allow fields to be reused across tasks.
+### Mandatory scoring configuration
+The maximum scores of all fields in each task must add up to exactly 10.
+Examples:
+Task A:
+- Commitment: 7.
+- Quality: 3.
+- Total: 10.
+Task B:
+- Creativity: 4.
+- Accuracy: 4.
+- Presentation: 2.
+- Total: 10.
+Do not allow a task to become active if its field maximums do not equal exactly 10.
+### C. Bulk Task Import
+Support Excel and CSV imports containing:
+- Task names.
+- Descriptions.
+- Assigned levels.
+- Evaluation periods.
+- Evaluation fields.
+- Maximum scores.
+Include:
+- File upload.
+- Column mapping.
+- Preview.
+- Duplicate validation.
+- Missing information validation.
+- Validation that field maximums total exactly 10.
+- Import success/failure report.
+### Important
+Keep task and field relationships organized so evaluation pages can retrieve the correct fields and maximum scores later.
+Do not implement the evaluator scoring workflow in this stage.
+---
+
+## PROMPT 4 — Evaluation System & Score Entry
+Continue working on the existing project.
+Preserve the existing design, navigation, student management, evaluator management, assignments, tasks, and evaluation fields.
+Now implement the complete Evaluator Evaluation System.
+### A. Student selection
+Create an Evaluation page.
+Evaluators can:
+- View accessible students.
+- Search by name or Student ID.
+- Filter by level.
+- Filter by Completed / Not Completed.
+- Open students to evaluate them.
+Respect evaluator access permissions.
+### B. Navigation between students
+Provide both navigation methods:
+1. Open students from the student list.
+2. Previous Student / Next Student buttons inside the evaluation page.
+Allow navigation even if the current student's evaluation is incomplete.
+Save entered scores automatically.
+Do not display navigation confirmation dialogs.
+### C. Two evaluation modes
+**Mode 1 — One Task at a Time**
+- Display one task.
+- Display its evaluation fields.
+- Previous Task / Next Task navigation.
+- Progress indicator.
+- Current task total.
+**Mode 2 — All Tasks Together**
+- Display all tasks in one page.
+- Allow entering and editing scores.
+- Show task totals.
+Allow switching between both modes.
+### D. Score entry
+Use manual number input fields.
+Do not use dropdown score selection.
+Rules:
+- Whole numbers only.
+- Minimum: 0.
+- Maximum: The configured field maximum.
+- No negative numbers.
+- No decimals.
+- No values above the maximum.
+A score of zero is valid.
+Examples:
+- 0 = valid.
+- 5 = valid.
+- 7.5 = invalid.
+### E. Task completion
+A task is Completed only when every evaluation field has a score.
+If one field is blank, the task is Not Completed.
+Allow partial progress.
+Automatically save entered scores so the evaluator can leave and return later.
+### F. Evaluation records
+Each evaluator has one evaluation record per student per evaluation period.
+Revisiting the same student updates the existing record.
+Different evaluators have separate evaluation records for the same student.
+Keep only the latest saved scores.
+Do not create a score-change history.
+### G. Auto-save and submission
+Automatically save every score change.
+Include a Submit Evaluation button.
+When all assigned tasks are complete and the evaluator submits:
+- Show a success message.
+- Mark the evaluation Completed.
+- Update statistics.
+Do not show a separate confirmation summary screen.
+Evaluators can reopen and edit completed evaluations anytime while the period is open.
+### H. Live score display
+Display:
+- Individual field scores.
+- Task total out of 10.
+- Overall student score.
+- Completed tasks count.
+- Incomplete tasks count.
+- Evaluation progress.
+Update all calculations immediately.
+### I. Comments
+Do not include comments, notes, or written feedback.
+Evaluation is scores only.
+### J. Status calculation
+Use exactly two statuses:
+- Completed.
+- Not Completed.
+Calculate status separately for each evaluator/student/period.
+Only consider tasks assigned to that student.
+If any required field is blank, the task is incomplete.
+Update status automatically when scores change.
+---
+
+## PROMPT 5 — Dashboards, Results & Analytics
+
+Continue working on the existing project.
+
+Do not change existing layouts or remove functionality.
+
+Implement the Admin and Evaluator dashboards, results pages, and analytics.
+
+### A. Admin Dashboard
+
+Display:
+- Total students.
+- Total active students.
+- Total evaluators.
+- Total tasks.
+- Total evaluation periods.
+- Overall completion percentage.
+- Completed students.
+- Not Completed students.
+- Recent evaluation activity.
+- Global performance charts.
+- Performance by level.
+- Performance by evaluator.
+- Current active evaluation period.
+- Quick access to important pages.
+
+### B. Evaluator Dashboard
+
+Display:
+- Total assigned students.
+- Completed students.
+- Not Completed students.
+- Overall average score.
+- Recently evaluated students.
+- Unfinished evaluations.
+- Evaluation progress.
+
+All statistics must be based only on the logged-in evaluator's records.
+
+### C. Evaluator My Results
+
+Create a dedicated My Results & Analytics page.
+
+Display:
+- Student name.
+- Student ID.
+- Student level.
+- Completion status.
+- Overall score.
+- Task scores.
+
+Provide two views:
+
+1. Overview table.
+2. Detailed student results.
+
+Detailed view includes:
+- Task names.
+- Individual field scores.
+- Task totals.
+- Overall score.
+- Previously saved scores.
+
+Allow evaluators to edit previous scores through the evaluation interface.
+
+Add:
+- Search by student name or ID.
+- Level filter.
+- Task filter.
+- Completion-status filter.
+- Alphabetical sorting.
+- Highest/lowest score sorting.
+
+Never display another evaluator's scores.
+
+### D. Admin Global Results
+
+Create a separate Global Results page.
+
+Admin can see all students, evaluators, tasks, levels, and evaluation periods.
+
+Display:
+- Overall scores.
+- Individual field scores.
+- Task totals.
+- Completion status.
+
+Filters:
+- Evaluator.
+- Student.
+- Level.
+- Task.
+- Evaluation period.
+- Completion status.
+
+### E. Analytics
+
+Provide:
+- Total students evaluated.
+- Total tasks evaluated.
+- Average score.
+- Task completion percentage.
+- Completed and incomplete counts.
+- Average score per task.
+- Highest-performing students.
+- Lowest-performing students.
+- Score distribution.
+- Evaluator statistics.
+- Evaluator comparisons.
+- Level-based performance.
+
+Evaluator analytics must use only their own data.
+
+Admin analytics must include all evaluators.
+
+All numbers and charts must be calculated from the application data, not hardcoded.
+
+---
+
+## PROMPT 6 — Evaluation Periods & Period Management
+
+Continue working on the existing project.
+
+Preserve the previous features and design.
+
+Implement a complete Evaluation Periods management system.
+
+### A. Evaluation periods
+
+Create a separate Evaluation Periods page.
+
+Admin can create multiple periods.
+
+Examples:
+- First Semester.
+- Second Semester.
+- Final Evaluation.
+
+Each period has:
+- Period name.
+- Start date.
+- End date.
+- Status.
+- Associated tasks.
+- Evaluation records.
+- Publication status.
+
+### B. Active period rules
+
+Only one period can be active at a time.
+
+Admin controls which period is active.
+
+Evaluators can work only in the active period.
+
+Previous periods remain available for historical records and analytics.
+
+### C. Closing a period
+
+When Admin closes a period:
+- Evaluators cannot edit scores.
+- Admin can still edit scores.
+- Historical records remain saved.
+- Unpublished results remain hidden.
+- Previously published results remain visible.
+
+### D. Reopening a period
+
+Admin can reopen a closed period.
+
+Evaluators regain editing access.
+
+Existing scores, progress, and completion statuses must be preserved.
+
+### E. Duplicate a period
+
+Allow Admin to copy an existing evaluation period.
+
+Copy:
+- Tasks.
+- Descriptions.
+- Assigned levels.
+- Evaluation fields.
+- Maximum scores.
+- Task settings.
+
+Admin can edit the new period before activating it.
+
+Never copy previous student scores or evaluation records.
+
+### F. Student level changes
+
+Admin can change student levels between evaluation periods.
+
+The new level determines tasks in the next period.
+
+Previous periods retain the original level and results.
+
+### G. Students joining during an active period
+
+Support both:
+- Automatic inclusion based on level.
+- Manual inclusion/exclusion by Admin.
+
+New students start as Not Completed.
+
+Deactivated students must be excluded from new assignments by default.
+
+### H. Historical data
+
+Keep previous periods and their evaluation records separate.
+
+Changing a task, field, student level, or assignment in a new period must not accidentally change historical results.
+
+---
+
+## PROMPT 7 — Student Portal & Results Publication
+
+Continue working on the existing project.
+
+Do not rebuild the application.
+
+Now implement the Student Portal and Admin Results Publication System.
+
+### A. Student login
+
+Students log in using:
+- Student ID.
+- Username.
+
+Both are accepted in the same input field.
+
+No password required.
+
+### B. Student dashboard
+
+Create a simple student-facing dashboard with:
+- Student name.
+- Student ID.
+- Student level.
+- Latest published evaluation period.
+- Period start and end dates.
+- Overall score.
+- Task results.
+
+### C. Student results
+
+Students can see:
+- Overall score.
+- Individual task scores.
+- Task completion status.
+- Evaluation period name.
+- Period dates.
+
+Do not show:
+- Individual evaluation-field breakdowns.
+- Evaluator names.
+- Evaluator-specific scores.
+- Other students' information.
+- Rankings.
+- Performance comparisons.
+
+### D. Student restrictions
+
+Students can only view their own published results.
+
+They cannot:
+- Edit scores.
+- Edit personal information.
+- Change Student ID.
+- Change username.
+- Access Admin or Evaluator pages.
+- Download PDF or Excel.
+- Export or print results through the portal.
+
+Students see only the latest published period.
+
+Older records remain available to Admin and Evaluators.
+
+### E. Admin publication workflow
+
+Results must never become visible to students automatically.
+
+Workflow:
+
+1. Evaluators enter scores.
+2. Evaluators submit evaluations.
+3. Results remain hidden.
+4. Admin reviews results.
+5. Admin selects a student level.
+6. Admin approves and publishes the level's results.
+7. Students in that level can see their published results.
+
+Publication must happen for an entire level at once.
+
+Before publishing, show a review page containing eligible students and their results.
+
+### F. After publication
+
+Admin can:
+- Edit results while visible.
+- Temporarily unpublish an entire level.
+- Make corrections.
+- Publish the level again.
+
+Closing a period must not publish results automatically.
+
+Previously published results remain visible unless Admin unpublishes them.
+
+When a newer period is published, it replaces the previous period displayed in the student portal.
+
+### G. Multiple evaluators
+
+Preserve independent evaluator records.
+
+Student-facing results must represent the final Admin-approved result.
+
+Never expose evaluator identities or individual evaluator scores.
+
+### H. Student Preview
+
+Add a Student Preview option for Admin.
+
+Admin can preview the student portal in read-only mode.
+
+### I. Login as Student
+
+Allow Admin to enter the portal as a selected student for troubleshooting.
+
+Display a persistent banner:
+
+"Admin Viewing as Student"
+
+Include a button to return to Admin mode.
+
+Do not allow changes to student account details or evaluation scores through this mode.
+
+### J. Publication restriction in preview
+
+Even when Admin previews or enters the portal as a student:
+
+- Only published results are visible.
+- Unpublished results remain hidden.
+- Admin must use the normal Admin Results page to view unpublished results.
+
+---
+
+## PROMPT 8 — Exports, Final Settings & Quality Assurance
+
+Continue working on the same existing project.
+
+Preserve every previously implemented feature.
+
+Complete the remaining functionality and polish the entire portal.
+
+### A. Excel and PDF exports
+
+Provide export functionality for Admin and Evaluators only.
+
+Support:
+- Excel (.xlsx).
+- PDF.
+
+Use professional formatting.
+
+Support Arabic and English, including RTL PDF layout.
+
+### Evaluator exports
+
+Evaluators can export:
+- Their own results.
+- Individual student PDF reports.
+- Complete student summary PDFs.
+- Filtered results by level.
+- Filtered results by completion status.
+- Evaluation summaries.
+
+Never expose other evaluators' scores.
+
+### Admin exports
+
+Admin can export:
+- Global results.
+- Results filtered by evaluator.
+- Results filtered by level.
+- Results filtered by task.
+- Global analytics.
+- Individual student reports.
+- Complete student summaries.
+
+### Report contents
+
+Include:
+- Student name.
+- Student ID.
+- Student level.
+- Evaluator name where appropriate.
+- Evaluation period.
+- Task names.
+- Individual field scores.
+- Task totals.
+- Overall score.
+- Export date.
+
+Students must not have any export functionality.
+
+### B. Settings
+
+Complete the Settings pages.
+
+Include:
+- Arabic/English language selection.
+- Light/Dark theme selection.
+- Account information.
+- Display preferences.
+
+Remember each user's personal language and theme preferences independently.
+
+### C. Database readiness
+
+Organize the application's data structures for future backend integration.
+
+Suggested entities:
+- Users.
+- Roles.
+- Students.
+- Student Levels.
+- Evaluators.
+- Tasks.
+- Evaluation Fields.
+- Task Field Configurations.
+- Evaluator Assignments.
+- Evaluation Periods.
+- Period Task Configurations.
+- Student Period Enrollments.
+- Evaluations.
+- Evaluation Field Scores.
+- Result Publications.
+- Published Student Results.
+- User Preferences.
+
+Keep relationships and validation consistent.
+
+### D. Final testing
+
+Test the following workflows:
+
+1. Admin creates a student.
+2. Admin creates a student level.
+3. Admin creates an evaluator.
+4. Admin assigns students to an evaluator.
+5. Admin creates evaluation fields.
+6. Admin creates tasks with field maximums totaling exactly 10.
+7. Admin creates and activates an evaluation period.
+8. Evaluator logs in.
+9. Evaluator enters scores.
+10. Partial scores are saved.
+11. Evaluator returns and continues.
+12. Evaluator completes and submits an evaluation.
+13. Admin reviews results.
+14. Admin publishes a level.
+15. Student logs in.
+16. Student views their published results.
+
+Also test:
+- Multiple evaluators assigned to the same student.
+- Evaluator privacy.
+- Student login using either ID or username.
+- Duplicate IDs and usernames.
+- Zero scores.
+- Invalid scores.
+- Incomplete tasks.
+- Closed periods.
+- Reopened periods.
+- Unpublished results.
+- Arabic RTL.
+- English LTR.
+- Light Mode.
+- Dark Mode.
+- Mobile responsiveness.
+- Export permissions.
+
+### E. Important development rules
+
+- Do not delete existing working features.
+- Do not change the established design unnecessarily.
+- Do not rebuild the entire project during an update.
+- Keep navigation consistent.
+- Keep all roles separate.
+- Keep the application responsive.
+- Do not use hardcoded analytics when data calculations are possible.
+- Do not pretend the prototype has a real database or secure authentication.
+- Clearly distinguish sample data from persistent real data.
+
+At the end, provide a complete functional prototype demonstrating the entire workflow.
+
+Prioritize reliability, consistency, usability, and a clean professional design.
+
+### colors
+#FEFAEF
+#FCF2D9
+#EAE6EA
+#78471F
+#B28F6F
+#F2C5A3

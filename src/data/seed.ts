@@ -1,0 +1,179 @@
+import type {
+  AdminAccount,
+  Evaluator,
+  EvaluatorAssignment,
+  Student,
+  StudentLevel,
+} from '@/types'
+
+/**
+ * Illustrative demo accounts for the frontend prototype only.
+ * Passwords are stored as SHA-256 hashes of the documented demo
+ * credentials — this is NOT real security and must be replaced by a
+ * backend authentication service later.
+ *
+ * Demo credentials:
+ *   Admin      → admin / admin123
+ *   Evaluators → sara / eval123, omar / eval123, layla / eval123
+ *   Students   → login with Student ID or username, no password
+ */
+export const ADMIN_ACCOUNT: AdminAccount & { passwordHash: string } = {
+  id: 'admin-1',
+  username: 'admin',
+  fullName: 'Portal Administrator',
+  passwordHash:
+    '240be518fabd2724ddb6f04eeb1da5967448d7e831c08c8fa822809f74c720a9',
+}
+
+const EVAL_PASSWORD_HASH =
+  '0f26a1586b0de37191353dbbf51e800294d7760cdd237b2bed42c119a5659aa4'
+
+const CREATED = '2026-01-01T00:00:00.000Z'
+
+export const SEED_LEVELS: StudentLevel[] = [
+  { id: 'lvl-3', name: 'الثالث الابتدائي' },
+  { id: 'lvl-4', name: 'الرابع الابتدائي' },
+  { id: 'lvl-youth', name: 'شباب' },
+  { id: 'lvl-grad', name: 'خريجين' },
+]
+
+export const SEED_EVALUATORS: Evaluator[] = [
+  {
+    id: 'eval-1',
+    username: 'sara',
+    fullName: 'Sara Al-Harbi',
+    status: 'active',
+    passwordHash: EVAL_PASSWORD_HASH,
+    createdAt: CREATED,
+  },
+  {
+    id: 'eval-2',
+    username: 'omar',
+    fullName: 'Omar Nasser',
+    status: 'active',
+    passwordHash: EVAL_PASSWORD_HASH,
+    createdAt: CREATED,
+  },
+  {
+    id: 'eval-3',
+    username: 'layla',
+    fullName: 'Layla Ahmed',
+    status: 'active',
+    passwordHash: EVAL_PASSWORD_HASH,
+    createdAt: CREATED,
+  },
+]
+
+export const SEED_STUDENTS: Student[] = [
+  {
+    id: 'stu-1',
+    studentId: 'S1001',
+    username: 'ahmed',
+    fullName: 'أحمد محمد',
+    levelId: 'lvl-3',
+    status: 'active',
+    createdAt: CREATED,
+  },
+  {
+    id: 'stu-2',
+    studentId: 'S1002',
+    username: 'mona',
+    fullName: 'منى عبدالله',
+    levelId: 'lvl-4',
+    status: 'active',
+    createdAt: CREATED,
+  },
+  {
+    id: 'stu-3',
+    studentId: 'S1003',
+    username: 'khalid',
+    fullName: 'خالد سعيد',
+    levelId: 'lvl-youth',
+    status: 'active',
+    createdAt: CREATED,
+  },
+  {
+    id: 'stu-4',
+    studentId: 'S1004',
+    username: 'fatima',
+    fullName: 'فاطمة الزهراء',
+    levelId: 'lvl-3',
+    status: 'active',
+    createdAt: CREATED,
+  },
+  {
+    id: 'stu-5',
+    studentId: 'S1005',
+    username: 'yousef',
+    fullName: 'يوسف إبراهيم',
+    levelId: 'lvl-3',
+    status: 'active',
+    createdAt: CREATED,
+  },
+  {
+    id: 'stu-6',
+    studentId: 'S1006',
+    username: 'noura',
+    fullName: 'نورة سالم',
+    levelId: 'lvl-4',
+    status: 'active',
+    createdAt: CREATED,
+  },
+  {
+    id: 'stu-7',
+    studentId: 'S1007',
+    username: 'ali',
+    fullName: 'علي حسن',
+    levelId: 'lvl-4',
+    status: 'inactive',
+    createdAt: CREATED,
+  },
+  {
+    id: 'stu-8',
+    studentId: 'S1008',
+    username: 'mariam',
+    fullName: 'مريم يوسف',
+    levelId: 'lvl-youth',
+    status: 'active',
+    createdAt: CREATED,
+  },
+  {
+    id: 'stu-9',
+    studentId: 'S1009',
+    username: 'hassan',
+    fullName: 'حسن أحمد',
+    levelId: 'lvl-grad',
+    status: 'active',
+    createdAt: CREATED,
+  },
+  {
+    id: 'stu-10',
+    studentId: 'S1010',
+    username: 'salma',
+    fullName: 'سلمى خالد',
+    levelId: 'lvl-grad',
+    status: 'inactive',
+    createdAt: CREATED,
+  },
+]
+
+export const SEED_ASSIGNMENTS: EvaluatorAssignment[] = [
+  {
+    evaluatorId: 'eval-1',
+    mode: 'assigned',
+    levelIds: ['lvl-3'],
+    studentIds: ['stu-2'],
+  },
+  {
+    evaluatorId: 'eval-2',
+    mode: 'all',
+    levelIds: [],
+    studentIds: [],
+  },
+  {
+    evaluatorId: 'eval-3',
+    mode: 'assigned',
+    levelIds: [],
+    studentIds: ['stu-8', 'stu-9'],
+  },
+]
