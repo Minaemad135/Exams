@@ -4,15 +4,23 @@ import type {
   AccountStatus,
   Evaluator,
   EvaluatorAssignment,
+  EvaluationField,
+  EvaluationPeriod,
   EvaluationRecord,
   Student,
   StudentLevel,
+  Task,
+  TaskFieldConfig,
+  TaskType,
 } from '@/types'
 import {
   SEED_ASSIGNMENTS,
   SEED_EVALUATORS,
+  SEED_FIELDS,
   SEED_LEVELS,
+  SEED_PERIODS,
   SEED_STUDENTS,
+  SEED_TASKS,
 } from '@/data/seed'
 import {
   generateUsername,
@@ -26,8 +34,15 @@ export type StoreError =
   | 'duplicateStudentId'
   | 'duplicateUsername'
   | 'duplicateLevel'
+  | 'duplicateFieldName'
+  | 'duplicateField'
   | 'levelInUse'
+  | 'fieldInUse'
+  | 'taskInUse'
   | 'hasEvaluations'
+  | 'fieldsMustTotalTen'
+  | 'invalidMaxScore'
+  | 'invalidTask'
   | 'notFound'
 
 export interface StudentInput {
@@ -44,6 +59,22 @@ export interface EvaluatorInput {
   status: AccountStatus
 }
 
+export interface FieldInput {
+  name: string
+  defaultMaxScore: number
+  description?: string
+}
+
+export interface TaskInput {
+  name: string
+  description?: string
+  type: TaskType
+  levelIds: string[]
+  periodId: string
+  status: AccountStatus
+  fields: TaskFieldConfig[]
+}
+
 export type Fail = { ok: false; error: StoreError; field?: string }
 export type Result = { ok: true } | Fail
 export type ResultWith<T> = { ok: true; data: T } | Fail
@@ -54,6 +85,9 @@ interface DataState {
   evaluators: Evaluator[]
   assignments: EvaluatorAssignment[]
   evaluations: EvaluationRecord[]
+  fields: EvaluationField[]
+  tasks: Task[]
+  periods: EvaluationPeriod[]
 
   addLevel: (name: string) => ResultWith<StudentLevel>
   updateLevel: (id: string, name: string) => Result
@@ -77,6 +111,15 @@ interface DataState {
     assignment: Omit<EvaluatorAssignment, 'evaluatorId'>,
   ) => void
 
+  addField: (input: FieldInput) => ResultWith<EvaluationField>
+  updateField: (id: string, input: FieldInput) => Result
+  deleteField: (id: string) => Result
+
+  addTask: (input: TaskInput) => ResultWith<Task>
+  updateTask: (id: string, input: TaskInput) => Result
+  deleteTask: (id: string) => Result
+  setTaskStatus: (id: string, status: AccountStatus) => Result
+
   resetData: () => void
 }
 
@@ -88,6 +131,13 @@ const initialData = {
   evaluators: SEED_EVALUATORS,
   assignments: SEED_ASSIGNMENTS,
   evaluations: [] as EvaluationRecord[],
+  fields: SEED_FIELDS,
+  tasks: SEED_TASKS,
+  periods: SEED_PERIODS,
+}
+
+function validateMaxScore(value: number): boolean {
+  return Number.isInteger(value) && value > 0
 }
 
 export const useDataStore = create<DataState>()(
@@ -296,6 +346,129 @@ export const useDataStore = create<DataState>()(
         })
       },
 
+      addField: (input) => {
+        const name = input.name.trim()
+        if (!name) return { ok: false, error: 'required', field: 'name' }
+        if (!validateMaxScore(input.defaultMaxScore)) {
+          return { ok: false, error: 'invalidMaxScore', field: 'defaultMaxScore' }
+        }
+        const fields = get().fields
+        if (
+          fields.some((f) => f.name.toLowerCase() === name.toLowerCase())
+        ) {
+          return { ok: false, error: 'duplicateFieldName', field: 'name' }
+        }
+        const field: EvaluationField = {
+          id: uid(),
+          name,
+          defaultMaxScore: input.defaultMaxScore,
+          description: input.description?.trim() || undefined,
+          createdAt: new Date().toISOString(),
+        }
+        set({ fields: [...fields, field] })
+        return { ok: true, data: field }
+      },
+
+      updateField: (id, input) => {
+        const name = input.name.trim()
+        if (!name) return { ok: false, error: 'required', field: 'name' }
+        if (!validateMaxScore(input.defaultMaxScore)) {
+          return { ok: false, error: 'invalidMaxScore', field: 'defaultMaxScore' }
+        }
+        const fields = get().fields
+        if (
+          fields.some(
+            (f) => f.id !== id && f.name.toLowerCase() === name.toLowerCase(),
+          )
+        ) {
+          return { ok: false, error: 'duplicateFieldName', field: 'name' }
+        }
+        set({
+          fields: fields.map((f) =>
+            f.id === id
+              ? {
+                  ...f,
+                  name,
+                  defaultMaxScore: input.defaultMaxScore,
+                  description: input.description?.trim() || undefined,
+                }
+              : f,
+          ),
+        })
+        return { ok: true }
+      },
+
+      deleteField: (id) => {
+        const inUse = get().tasks.some((t) =>
+          t.fields.some((f) => f.fieldId === id),
+        )
+        if (inUse) return { ok: false, error: 'fieldInUse' }
+        set({ fields: get().fields.filter((f) => f.id !== id) })
+        return { ok: true }
+      },
+
+      addTask: (input) => {
+        const result = validateTaskInput(input, get())
+        if (!result.ok) return result
+        const task: Task = {
+          id: uid(),
+          name: input.name.trim(),
+          description: input.description?.trim() || undefined,
+          type: input.type,
+          levelIds: input.type === 'level' ? input.levelIds : [],
+          periodId: input.periodId,
+          status: input.status,
+          fields: input.fields.map((f) => ({ ...f })),
+          createdAt: new Date().toISOString(),
+        }
+        set({ tasks: [...get().tasks, task] })
+        return { ok: true, data: task }
+      },
+
+      updateTask: (id, input) => {
+        const result = validateTaskInput(input, get())
+        if (!result.ok) return result
+        set({
+          tasks: get().tasks.map((t) =>
+            t.id === id
+              ? {
+                  ...t,
+                  name: input.name.trim(),
+                  description: input.description?.trim() || undefined,
+                  type: input.type,
+                  levelIds: input.type === 'level' ? input.levelIds : [],
+                  periodId: input.periodId,
+                  status: input.status,
+                  fields: input.fields.map((f) => ({ ...f })),
+                }
+              : t,
+          ),
+        })
+        return { ok: true }
+      },
+
+      deleteTask: (id) => {
+        const inUse = get().evaluations.some(
+          (e) => Object.keys(e.scores[id] ?? {}).length > 0,
+        )
+        if (inUse) return { ok: false, error: 'taskInUse' }
+        set({ tasks: get().tasks.filter((t) => t.id !== id) })
+        return { ok: true }
+      },
+
+      setTaskStatus: (id, status) => {
+        const task = get().tasks.find((t) => t.id === id)
+        if (!task) return { ok: false, error: 'notFound' }
+        if (status === 'active') {
+          const total = task.fields.reduce((sum, f) => sum + f.maxScore, 0)
+          if (total !== 10) return { ok: false, error: 'fieldsMustTotalTen' }
+        }
+        set({
+          tasks: get().tasks.map((t) => (t.id === id ? { ...t, status } : t)),
+        })
+        return { ok: true }
+      },
+
       resetData: () => set({ ...initialData }),
     }),
     {
@@ -307,7 +480,54 @@ export const useDataStore = create<DataState>()(
         evaluators: state.evaluators,
         assignments: state.assignments,
         evaluations: state.evaluations,
+        fields: state.fields,
+        tasks: state.tasks,
+        periods: state.periods,
       }),
     },
   ),
 )
+
+function validateTaskInput(
+  input: TaskInput,
+  state: Pick<DataState, 'fields' | 'periods' | 'levels'>,
+): Result {
+  const name = input.name.trim()
+  if (!name) return { ok: false, error: 'required', field: 'name' }
+  if (!input.periodId || !state.periods.some((p) => p.id === input.periodId)) {
+    return { ok: false, error: 'required', field: 'periodId' }
+  }
+  if (input.type === 'level' && input.levelIds.length === 0) {
+    return { ok: false, error: 'required', field: 'levelIds' }
+  }
+  if (
+    input.type === 'level' &&
+    input.levelIds.some((id) => !state.levels.some((l) => l.id === id))
+  ) {
+    return { ok: false, error: 'invalidTask', field: 'levelIds' }
+  }
+  if (input.fields.length === 0) {
+    return { ok: false, error: 'invalidTask', field: 'fields' }
+  }
+
+  const seen = new Set<string>()
+  let total = 0
+  for (const field of input.fields) {
+    if (!state.fields.some((f) => f.id === field.fieldId)) {
+      return { ok: false, error: 'invalidTask', field: 'fields' }
+    }
+    if (seen.has(field.fieldId)) {
+      return { ok: false, error: 'duplicateField', field: 'fields' }
+    }
+    seen.add(field.fieldId)
+    if (!validateMaxScore(field.maxScore)) {
+      return { ok: false, error: 'invalidMaxScore', field: 'fields' }
+    }
+    total += field.maxScore
+  }
+
+  if (input.status === 'active' && total !== 10) {
+    return { ok: false, error: 'fieldsMustTotalTen', field: 'fields' }
+  }
+  return { ok: true }
+}

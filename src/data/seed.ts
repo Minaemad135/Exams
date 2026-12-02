@@ -2,8 +2,11 @@ import type {
   AdminAccount,
   Evaluator,
   EvaluatorAssignment,
+  EvaluationField,
+  EvaluationPeriod,
   Student,
   StudentLevel,
+  Task,
 } from '@/types'
 
 /**
@@ -175,5 +178,115 @@ export const SEED_ASSIGNMENTS: EvaluatorAssignment[] = [
     mode: 'assigned',
     levelIds: [],
     studentIds: ['stu-8', 'stu-9'],
+  },
+]
+
+export const SEED_PERIODS: EvaluationPeriod[] = [
+  {
+    id: 'per-1',
+    name: 'الفصل الأول',
+    startDate: '2026-01-15',
+    endDate: '2026-03-15',
+    isActive: true,
+    createdAt: CREATED,
+  },
+  {
+    id: 'per-2',
+    name: 'الفصل الثاني',
+    startDate: '2026-03-20',
+    endDate: '2026-06-10',
+    isActive: false,
+    createdAt: CREATED,
+  },
+]
+
+export const SEED_FIELDS: EvaluationField[] = [
+  {
+    id: 'fld-1',
+    name: 'الالتزام',
+    defaultMaxScore: 7,
+    description: 'الالتزام بالحضور والتعليمات',
+    createdAt: CREATED,
+  },
+  {
+    id: 'fld-2',
+    name: 'الجودة',
+    defaultMaxScore: 3,
+    description: 'جودة الأداء والمخرجات',
+    createdAt: CREATED,
+  },
+  {
+    id: 'fld-3',
+    name: 'الإبداع',
+    defaultMaxScore: 4,
+    description: 'الأصالة والأفكار المبتكرة',
+    createdAt: CREATED,
+  },
+  {
+    id: 'fld-4',
+    name: 'الدقة',
+    defaultMaxScore: 4,
+    description: 'دقة العمل وتفاصيله',
+    createdAt: CREATED,
+  },
+  {
+    id: 'fld-5',
+    name: 'العرض',
+    defaultMaxScore: 2,
+    description: 'وضوح العرض والتقديم',
+    createdAt: CREATED,
+  },
+  {
+    id: 'fld-6',
+    name: 'المشاركة',
+    defaultMaxScore: 5,
+    description: 'المشاركة الفعالة في الأنشطة',
+    createdAt: CREATED,
+  },
+]
+
+export const SEED_TASKS: Task[] = [
+  {
+    id: 'task-1',
+    name: 'المشاركة الصفية',
+    description: 'تقييم مشاركة الطالب داخل الصف',
+    type: 'common',
+    levelIds: [],
+    periodId: 'per-1',
+    status: 'active',
+    fields: [
+      { fieldId: 'fld-1', maxScore: 5 },
+      { fieldId: 'fld-6', maxScore: 5 },
+    ],
+    createdAt: CREATED,
+  },
+  {
+    id: 'task-2',
+    name: 'المشروع النهائي',
+    description: 'مشروع ختامي يقيس الإبداع والدقة والعرض',
+    type: 'level',
+    levelIds: ['lvl-3', 'lvl-4'],
+    periodId: 'per-1',
+    status: 'active',
+    fields: [
+      { fieldId: 'fld-3', maxScore: 4 },
+      { fieldId: 'fld-4', maxScore: 4 },
+      { fieldId: 'fld-5', maxScore: 2 },
+    ],
+    createdAt: CREATED,
+  },
+  {
+    id: 'task-3',
+    name: 'التقييم الشهري',
+    description: 'تقييم شهري قصير',
+    type: 'common',
+    levelIds: [],
+    periodId: 'per-1',
+    status: 'inactive',
+    fields: [
+      { fieldId: 'fld-1', maxScore: 7 },
+      { fieldId: 'fld-2', maxScore: 3 },
+    ],
+    createdAt: CREATED,
   },
 ]

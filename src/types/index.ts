@@ -41,6 +41,42 @@ export interface EvaluatorAssignment {
   studentIds: string[]
 }
 
+export interface EvaluationField {
+  id: string
+  name: string
+  defaultMaxScore: number
+  description?: string
+  createdAt: string
+}
+
+export type TaskType = 'common' | 'level'
+
+export interface TaskFieldConfig {
+  fieldId: string
+  maxScore: number
+}
+
+export interface Task {
+  id: string
+  name: string
+  description?: string
+  type: TaskType
+  levelIds: string[]
+  periodId: string
+  status: AccountStatus
+  fields: TaskFieldConfig[]
+  createdAt: string
+}
+
+export interface EvaluationPeriod {
+  id: string
+  name: string
+  startDate?: string
+  endDate?: string
+  isActive: boolean
+  createdAt: string
+}
+
 export type EvaluationStatus = 'completed' | 'not-completed'
 
 export interface EvaluationRecord {
