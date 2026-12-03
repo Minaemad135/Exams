@@ -7,6 +7,8 @@ import type {
   EvaluationField,
   EvaluationPeriod,
   EvaluationRecord,
+  LevelPublication,
+  PublishedStudentResult,
   Student,
   StudentLevel,
   Task,
@@ -20,6 +22,7 @@ import {
   SEED_FIELDS,
   SEED_LEVELS,
   SEED_PERIODS,
+  SEED_PUBLICATIONS,
   SEED_STUDENTS,
   SEED_TASKS,
 } from '@/data/seed'
@@ -29,7 +32,10 @@ import {
   isUsernameTaken,
 } from '@/lib/students'
 import { sha256 } from '@/lib/hash'
-import { getApplicableTasks } from '@/lib/evaluation'
+import {
+  getApplicableTasks,
+  getEvaluationProgress,
+} from '@/lib/evaluation'
 
 export type StoreError =
   | 'required'
@@ -45,6 +51,7 @@ export type StoreError =
   | 'taskLocked'
   | 'periodInUse'
   | 'periodClosed'
+  | 'noStudents'
   | 'invalidDateRange'
   | 'hasEvaluations'
   | 'fieldsMustTotalTen'
@@ -112,6 +119,7 @@ interface DataState {
   fields: EvaluationField[]
   tasks: Task[]
   periods: EvaluationPeriod[]
+  publications: LevelPublication[]
 
   addLevel: (name: string) => ResultWith<StudentLevel>
   updateLevel: (id: string, name: string) => Result
@@ -151,6 +159,14 @@ interface DataState {
   closePeriod: (id: string) => Result
   duplicatePeriod: (id: string) => ResultWith<EvaluationPeriod>
 
+  publishLevel: (input: {
+    periodId: string
+    levelId: string
+    sources: Record<string, string | undefined>
+    publishedBy: string
+  }) => ResultWith<LevelPublication>
+  unpublishLevel: (periodId: string, levelId: string) => Result
+
   saveScore: (
     input: ScoreInput,
     options?: { allowClosed?: boolean },
@@ -176,6 +192,7 @@ const initialData = {
   fields: SEED_FIELDS,
   tasks: SEED_TASKS,
   periods: SEED_PERIODS,
+  publications: SEED_PUBLICATIONS,
 }
 
 function validateMaxScore(value: number): boolean {
@@ -218,7 +235,8 @@ export const useDataStore = create<DataState>()(
         const inUse =
           get().students.some((s) => s.levelId === id) ||
           get().tasks.some((t) => t.levelIds.includes(id)) ||
-          get().evaluations.some((e) => e.levelId === id)
+          get().evaluations.some((e) => e.levelId === id) ||
+          get().publications.some((p) => p.levelId === id)
         if (inUse) return { ok: false, error: 'levelInUse' }
         set({ levels: get().levels.filter((l) => l.id !== id) })
         return { ok: true }
@@ -577,7 +595,8 @@ export const useDataStore = create<DataState>()(
       deletePeriod: (id) => {
         const inUse =
           get().tasks.some((t) => t.periodId === id) ||
-          get().evaluations.some((e) => e.periodId === id)
+          get().evaluations.some((e) => e.periodId === id) ||
+          get().publications.some((p) => p.periodId === id)
         if (inUse) return { ok: false, error: 'periodInUse' }
         set({ periods: get().periods.filter((p) => p.id !== id) })
         return { ok: true }
@@ -633,6 +652,130 @@ export const useDataStore = create<DataState>()(
           tasks: [...get().tasks, ...copies],
         })
         return { ok: true, data: period }
+      },
+
+      publishLevel: ({ periodId, levelId, sources, publishedBy }) => {
+        const period = get().periods.find((p) => p.id === periodId)
+        if (!period) return { ok: false, error: 'notFound' }
+        if (!get().levels.some((level) => level.id === levelId)) {
+          return { ok: false, error: 'notFound' }
+        }
+
+        const students = get().students.filter(
+          (student) =>
+            student.levelId === levelId && student.status === 'active',
+        )
+        if (students.length === 0) {
+          return { ok: false, error: 'noStudents' }
+        }
+
+        const tasks = get().tasks
+        const evaluations = get().evaluations
+        const entries: PublishedStudentResult[] = students.map((student) => {
+          const candidates = evaluations.filter(
+            (record) =>
+              record.studentId === student.id &&
+              record.periodId === periodId,
+          )
+
+          let record = sources[student.id]
+            ? candidates.find(
+                (candidate) => candidate.evaluatorId === sources[student.id],
+              )
+            : undefined
+
+          if (!record) {
+            let bestRank = -1
+            for (const candidate of candidates) {
+              const progress = getEvaluationProgress(
+                candidate,
+                getApplicableTasks(tasks, candidate.levelId, periodId),
+              )
+              const rank =
+                (progress.completed ? 100000 : 0) + progress.score
+              if (rank > bestRank) {
+                bestRank = rank
+                record = candidate
+              }
+            }
+          }
+
+          const applicable = getApplicableTasks(
+            tasks,
+            record?.levelId ?? student.levelId,
+            periodId,
+          )
+          const progress = getEvaluationProgress(record, applicable)
+
+          return {
+            studentId: student.id,
+            levelId,
+            overallScore: progress.score,
+            maxScore: progress.maxScore,
+            completed: progress.completed,
+            tasks: progress.tasks.map(({ task, progress: taskProgress }) => ({
+              taskId: task.id,
+              name: task.name,
+              score: taskProgress.score,
+              maxScore: taskProgress.maxScore,
+              completed: taskProgress.complete,
+            })),
+          }
+        })
+
+        const publication: LevelPublication = {
+          id: uid(),
+          periodId,
+          levelId,
+          publishedAt: new Date().toISOString(),
+          publishedBy,
+          entries,
+        }
+
+        set({
+          publications: [
+            ...get().publications.filter(
+              (entry) =>
+                !(
+                  entry.periodId === periodId &&
+                  entry.levelId === levelId
+                ),
+            ),
+            publication,
+          ],
+          periods: get().periods.map((entry) =>
+            entry.id === periodId ? { ...entry, published: true } : entry,
+          ),
+        })
+        return { ok: true, data: publication }
+      },
+
+      unpublishLevel: (periodId, levelId) => {
+        if (!get().periods.some((p) => p.id === periodId)) {
+          return { ok: false, error: 'notFound' }
+        }
+        const exists = get().publications.some(
+          (entry) =>
+            entry.periodId === periodId && entry.levelId === levelId,
+        )
+        if (!exists) return { ok: false, error: 'notFound' }
+
+        const publications = get().publications.filter(
+          (entry) =>
+            !(entry.periodId === periodId && entry.levelId === levelId),
+        )
+        const stillPublished = publications.some(
+          (entry) => entry.periodId === periodId,
+        )
+        set({
+          publications,
+          periods: get().periods.map((entry) =>
+            entry.id === periodId
+              ? { ...entry, published: stillPublished }
+              : entry,
+          ),
+        })
+        return { ok: true }
       },
 
       saveScore: (input, options) => {
@@ -753,10 +896,11 @@ export const useDataStore = create<DataState>()(
     }),
     {
       name: 'sep.data',
-      version: 3,
+      version: 4,
       migrate: (persistedState, version) => {
         const state = persistedState as DataState & {
           periods?: Array<EvaluationPeriod & { isActive?: boolean }>
+          publications?: LevelPublication[]
         }
         let evaluations = state.evaluations ?? SEED_EVALUATIONS
         if (version < 2 && evaluations.length === 0) {
@@ -788,7 +932,8 @@ export const useDataStore = create<DataState>()(
           }
           periods = normalized
         }
-        return { ...state, evaluations, periods } as DataState
+        const publications = state.publications ?? []
+        return { ...state, evaluations, periods, publications } as DataState
       },
       partialize: (state) => ({
         levels: state.levels,
@@ -799,6 +944,7 @@ export const useDataStore = create<DataState>()(
         fields: state.fields,
         tasks: state.tasks,
         periods: state.periods,
+        publications: state.publications,
       }),
     },
   ),

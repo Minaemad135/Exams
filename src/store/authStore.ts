@@ -11,19 +11,23 @@ export type LoginResult =
 
 interface AuthState {
   user: SessionUser | null
+  impersonator: SessionUser | null
   loginStaff: (
     role: Exclude<Role, 'student'>,
     username: string,
     password: string,
   ) => Promise<LoginResult>
   loginStudent: (identifier: string) => LoginResult
+  loginAsStudent: (studentId: string) => LoginResult
+  returnToAdmin: () => void
   logout: () => void
 }
 
 export const useAuthStore = create<AuthState>()(
   persist(
-    (set) => ({
+    (set, get) => ({
       user: null,
+      impersonator: null,
       loginStaff: async (role, username, password) => {
         const hash = await sha256(password)
         const uname = username.trim().toLowerCase()
@@ -41,7 +45,7 @@ export const useAuthStore = create<AuthState>()(
             username: ADMIN_ACCOUNT.username,
             fullName: ADMIN_ACCOUNT.fullName,
           }
-          set({ user })
+          set({ user, impersonator: null })
           return { ok: true, user }
         }
 
@@ -60,7 +64,7 @@ export const useAuthStore = create<AuthState>()(
           username: evaluator.username,
           fullName: evaluator.fullName,
         }
-        set({ user })
+        set({ user, impersonator: null })
         return { ok: true, user }
       },
       loginStudent: (identifier) => {
@@ -86,14 +90,43 @@ export const useAuthStore = create<AuthState>()(
           studentId: student.studentId,
           levelId: student.levelId,
         }
-        set({ user })
+        set({ user, impersonator: null })
         return { ok: true, user }
       },
-      logout: () => set({ user: null }),
+      loginAsStudent: (studentId) => {
+        const current = get().user
+        if (!current || current.role !== 'admin') {
+          return { ok: false, error: 'invalidCredentials' }
+        }
+        const student = useDataStore
+          .getState()
+          .students.find((entry) => entry.id === studentId)
+        if (!student) return { ok: false, error: 'notFound' }
+
+        const user: SessionUser = {
+          id: student.id,
+          role: 'student',
+          username: student.username,
+          fullName: student.fullName,
+          studentId: student.studentId,
+          levelId: student.levelId,
+        }
+        set({ impersonator: current, user })
+        return { ok: true, user }
+      },
+      returnToAdmin: () => {
+        const impersonator = get().impersonator
+        if (!impersonator) return
+        set({ user: impersonator, impersonator: null })
+      },
+      logout: () => set({ user: null, impersonator: null }),
     }),
     {
       name: 'sep.auth',
-      partialize: (state) => ({ user: state.user }),
+      partialize: (state) => ({
+        user: state.user,
+        impersonator: state.impersonator,
+      }),
     },
   ),
 )

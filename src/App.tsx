@@ -10,6 +10,7 @@ import { EvaluatorDashboard } from '@/features/dashboard/EvaluatorDashboard'
 import { StudentDashboard } from '@/features/dashboard/StudentDashboard'
 import { AdminStudentsPage } from '@/features/students/AdminStudentsPage'
 import { EvaluatorStudentsPage } from '@/features/students/EvaluatorStudentsPage'
+import { StudentPreviewPage } from '@/features/student/StudentPreviewPage'
 import { LevelsPage } from '@/features/levels/LevelsPage'
 import { TasksPage } from '@/features/tasks/TasksPage'
 import { FieldsPage } from '@/features/fields/FieldsPage'
@@ -42,6 +43,7 @@ export default function App() {
             <Route index element={<Navigate to="dashboard" replace />} />
             <Route path="dashboard" element={<AdminDashboard />} />
             <Route path="students" element={<AdminStudentsPage />} />
+            <Route path="preview" element={<StudentPreviewPage />} />
             <Route path="levels" element={<LevelsPage />} />
             <Route path="tasks" element={<TasksPage />} />
             <Route path="fields" element={<FieldsPage />} />

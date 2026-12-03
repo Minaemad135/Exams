@@ -4,6 +4,7 @@ import {
   CalendarRange,
   ClipboardCheck,
   ClipboardList,
+  Eye,
   FileBarChart,
   GraduationCap,
   Layers,
@@ -33,6 +34,7 @@ export const navigationByRole: Record<Role, NavItem[]> = {
   admin: [
     { to: '/admin/dashboard', labelKey: 'nav.dashboard', icon: LayoutDashboard },
     { to: '/admin/students', labelKey: 'nav.students', icon: Users },
+    { to: '/admin/preview', labelKey: 'nav.studentPreview', icon: Eye },
     { to: '/admin/levels', labelKey: 'nav.studentLevels', icon: Layers },
     { to: '/admin/tasks', labelKey: 'nav.tasks', icon: ClipboardList },
     { to: '/admin/fields', labelKey: 'nav.evaluationFields', icon: ListChecks },

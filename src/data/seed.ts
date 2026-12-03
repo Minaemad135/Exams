@@ -5,10 +5,13 @@ import type {
   EvaluationField,
   EvaluationPeriod,
   EvaluationRecord,
+  LevelPublication,
+  PublishedStudentResult,
   Student,
   StudentLevel,
   Task,
 } from '@/types'
+import { getApplicableTasks, getEvaluationProgress } from '@/lib/evaluation'
 
 /**
  * Illustrative demo accounts for the frontend prototype only.
@@ -189,7 +192,7 @@ export const SEED_PERIODS: EvaluationPeriod[] = [
     startDate: '2026-01-15',
     endDate: '2026-03-15',
     status: 'active',
-    published: false,
+    published: true,
     createdAt: CREATED,
   },
   {
@@ -446,4 +449,66 @@ export const SEED_EVALUATIONS: EvaluationRecord[] = [
       'task-1': { 'fld-1': 4, 'fld-6': 4 },
     },
   },
+]
+
+function buildSeedPublication(
+  periodId: string,
+  levelId: string,
+): LevelPublication {
+  const students = SEED_STUDENTS.filter(
+    (student) => student.levelId === levelId && student.status === 'active',
+  )
+
+  const entries: PublishedStudentResult[] = students.map((student) => {
+    const candidates = SEED_EVALUATIONS.filter(
+      (record) =>
+        record.studentId === student.id && record.periodId === periodId,
+    )
+
+    let bestProgress = getEvaluationProgress(
+      undefined,
+      getApplicableTasks(SEED_TASKS, student.levelId, periodId),
+    )
+    let bestRank = -1
+
+    for (const candidate of candidates) {
+      const progress = getEvaluationProgress(
+        candidate,
+        getApplicableTasks(SEED_TASKS, candidate.levelId, periodId),
+      )
+      const rank = (progress.completed ? 100000 : 0) + progress.score
+      if (rank > bestRank) {
+        bestRank = rank
+        bestProgress = progress
+      }
+    }
+
+    return {
+      studentId: student.id,
+      levelId,
+      overallScore: bestProgress.score,
+      maxScore: bestProgress.maxScore,
+      completed: bestProgress.completed,
+      tasks: bestProgress.tasks.map(({ task, progress }) => ({
+        taskId: task.id,
+        name: task.name,
+        score: progress.score,
+        maxScore: progress.maxScore,
+        completed: progress.complete,
+      })),
+    }
+  })
+
+  return {
+    id: `pub-${periodId}-${levelId}`,
+    periodId,
+    levelId,
+    publishedAt: '2026-03-01T10:00:00.000Z',
+    publishedBy: ADMIN_ACCOUNT.id,
+    entries,
+  }
+}
+
+export const SEED_PUBLICATIONS: LevelPublication[] = [
+  buildSeedPublication('per-1', 'lvl-3'),
 ]

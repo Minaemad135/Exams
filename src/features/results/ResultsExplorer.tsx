@@ -1,9 +1,18 @@
 import { useMemo, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { useTranslation } from 'react-i18next'
-import { CheckCircle2, Eye, FileBarChart, Lock, Pencil, Search } from 'lucide-react'
+import {
+  CheckCircle2,
+  Download,
+  Eye,
+  FileBarChart,
+  Lock,
+  Pencil,
+  Search,
+} from 'lucide-react'
 import type { ResultRow } from '@/lib/analytics'
 import { buildResultRows } from '@/lib/analytics'
+import { exportResultsToExcel } from '@/lib/excelExport'
 import { useDataStore } from '@/store/dataStore'
 import { PageHeader } from '@/components/ui/PageHeader'
 import { Button } from '@/components/ui/Button'
@@ -28,7 +37,7 @@ function percentOf(row: ResultRow): number {
 }
 
 export function ResultsExplorer({ mode, evaluatorId }: ResultsExplorerProps) {
-  const { t } = useTranslation()
+  const { t, i18n } = useTranslation()
   const navigate = useNavigate()
   const students = useDataStore((s) => s.students)
   const evaluators = useDataStore((s) => s.evaluators)
@@ -50,6 +59,8 @@ export function ResultsExplorer({ mode, evaluatorId }: ResultsExplorerProps) {
   const [sort, setSort] = useState<SortKey>('nameAsc')
   const [detail, setDetail] = useState<ResultRow | null>(null)
   const [notice, setNotice] = useState<string | null>(null)
+  const [exportNotice, setExportNotice] = useState<string | null>(null)
+  const [exporting, setExporting] = useState(false)
 
   const rows = useMemo(() => {
     const scoped =
@@ -65,6 +76,14 @@ export function ResultsExplorer({ mode, evaluatorId }: ResultsExplorerProps) {
       tasks,
     })
   }, [mode, evaluatorId, evaluations, students, evaluators, levels, periods, tasks])
+
+  const studentOptions = useMemo(() => {
+    const map = new Map<string, ResultRow['student']>()
+    rows.forEach((row) => map.set(row.student.id, row.student))
+    return [...map.values()].sort((a, b) =>
+      a.fullName.localeCompare(b.fullName),
+    )
+  }, [rows])
 
   const filtered = useMemo(() => {
     const term = search.trim().toLowerCase()
@@ -165,6 +184,87 @@ export function ResultsExplorer({ mode, evaluatorId }: ResultsExplorerProps) {
     setNotice(result.ok ? 'evaluation.submitSuccess' : `errors.${result.error}`)
   }
 
+  const handleExport = async () => {
+    if (filtered.length === 0 || exporting) return
+    setExporting(true)
+    setExportNotice(null)
+
+    const filters: string[] = []
+    if (search.trim()) {
+      filters.push(`${t('exports.search')}: ${search.trim()}`)
+    }
+    if (evaluatorFilter !== 'all') {
+      const evaluator = evaluators.find((item) => item.id === evaluatorFilter)
+      if (evaluator) {
+        filters.push(`${t('results.evaluator')}: ${evaluator.fullName}`)
+      }
+    }
+    if (studentFilter !== 'all') {
+      const student = students.find((item) => item.id === studentFilter)
+      if (student) {
+        filters.push(`${t('results.student')}: ${student.fullName}`)
+      }
+    }
+    if (levelFilter !== 'all') {
+      const level = levels.find((item) => item.id === levelFilter)
+      if (level) {
+        filters.push(`${t('results.level')}: ${level.name}`)
+      }
+    }
+    if (taskFilter !== 'all') {
+      const task = tasks.find((item) => item.id === taskFilter)
+      if (task) {
+        filters.push(`${t('results.task')}: ${task.name}`)
+      }
+    }
+    if (periodFilter !== 'all') {
+      const period = periods.find((item) => item.id === periodFilter)
+      if (period) {
+        filters.push(`${t('results.period')}: ${period.name}`)
+      }
+    }
+    if (statusFilter !== 'all') {
+      filters.push(
+        `${t('results.status')}: ${t(
+          statusFilter === 'completed'
+            ? 'evaluation.completed'
+            : 'evaluation.notCompleted',
+        )}`,
+      )
+    }
+
+    const sortLabels: Record<SortKey, string> = {
+      nameAsc: t('results.sortNameAsc'),
+      nameDesc: t('results.sortNameDesc'),
+      scoreHigh: t('results.sortScoreHigh'),
+      scoreLow: t('results.sortScoreLow'),
+    }
+    filters.push(`${t('results.sort')}: ${sortLabels[sort]}`)
+
+    try {
+      await exportResultsToExcel({
+        rows: filtered,
+        fields,
+        language: i18n.language === 'ar' ? 'ar' : 'en',
+        title: t(
+          mode === 'admin' ? 'exports.titleAdmin' : 'exports.titleEvaluator',
+        ),
+        scope: t(
+          mode === 'admin' ? 'exports.scopeAdmin' : 'exports.scopeEvaluator',
+        ),
+        filters,
+        fileName: `sep-${mode}-results-${new Date()
+          .toISOString()
+          .slice(0, 10)}.xlsx`,
+      })
+      setExportNotice('exports.success')
+    } catch {
+      setExportNotice('exports.error')
+    } finally {
+      setExporting(false)
+    }
+  }
+
   return (
     <div className="space-y-6">
       <PageHeader
@@ -176,6 +276,15 @@ export function ResultsExplorer({ mode, evaluatorId }: ResultsExplorerProps) {
           <Badge tone="neutral">
             {t('results.count', { count: rows.length })}
           </Badge>
+        }
+        actions={
+          <Button
+            onClick={handleExport}
+            disabled={exporting || filtered.length === 0}
+          >
+            <Download className="h-4 w-4" />
+            {t(exporting ? 'exports.exporting' : 'exports.export')}
+          </Button>
         }
       />
 
@@ -213,6 +322,21 @@ export function ResultsExplorer({ mode, evaluatorId }: ResultsExplorerProps) {
           >
             <option value="all">{t('results.allStudents')}</option>
             {students.map((student) => (
+              <option key={student.id} value={student.id}>
+                {student.fullName} ({student.studentId})
+              </option>
+            ))}
+          </Select>
+        )}
+
+        {mode === 'evaluator' && (
+          <Select
+            value={studentFilter}
+            onChange={(event) => setStudentFilter(event.target.value)}
+            aria-label={t('results.student')}
+          >
+            <option value="all">{t('results.allStudents')}</option>
+            {studentOptions.map((student) => (
               <option key={student.id} value={student.id}>
                 {student.fullName} ({student.studentId})
               </option>
@@ -282,6 +406,25 @@ export function ResultsExplorer({ mode, evaluatorId }: ResultsExplorerProps) {
           <option value="scoreLow">{t('results.sortScoreLow')}</option>
         </Select>
       </div>
+
+      {exportNotice && (
+        <div
+          className={`flex items-center justify-between gap-3 rounded-xl border px-3 py-2 text-sm ${
+            exportNotice === 'exports.error'
+              ? 'border-danger/30 bg-danger/10 text-danger'
+              : 'border-success/30 bg-success/10 text-success'
+          }`}
+        >
+          <span>{t(exportNotice)}</span>
+          <button
+            type="button"
+            onClick={() => setExportNotice(null)}
+            className="text-xs font-medium underline"
+          >
+            {t('common.close')}
+          </button>
+        </div>
+      )}
 
       <div className="flex flex-wrap items-center gap-2 text-sm">
         <Badge tone="success">

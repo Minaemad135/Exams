@@ -82,6 +82,32 @@ export interface EvaluationPeriod {
 
 export type EvaluationStatus = 'completed' | 'not-completed'
 
+export interface PublishedTaskResult {
+  taskId: string
+  name: string
+  score: number
+  maxScore: number
+  completed: boolean
+}
+
+export interface PublishedStudentResult {
+  studentId: string
+  levelId: string
+  overallScore: number
+  maxScore: number
+  completed: boolean
+  tasks: PublishedTaskResult[]
+}
+
+export interface LevelPublication {
+  id: string
+  periodId: string
+  levelId: string
+  publishedAt: string
+  publishedBy: string
+  entries: PublishedStudentResult[]
+}
+
 export interface EvaluationRecord {
   id: string
   evaluatorId: string

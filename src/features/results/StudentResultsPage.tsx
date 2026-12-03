@@ -1,12 +1,10 @@
-import { GraduationCap } from 'lucide-react'
-import { PlaceholderPage } from '@/components/layout/PlaceholderPage'
+import { useAuthStore } from '@/store/authStore'
+import { StudentPublishedView } from '@/features/student/StudentPublishedView'
 
 export function StudentResultsPage() {
-  return (
-    <PlaceholderPage
-      titleKey="nav.myResults"
-      descriptionKey="pages.myResults"
-      icon={GraduationCap}
-    />
-  )
+  const user = useAuthStore((s) => s.user)
+
+  if (!user) return null
+
+  return <StudentPublishedView studentId={user.id} variant="results" />
 }
