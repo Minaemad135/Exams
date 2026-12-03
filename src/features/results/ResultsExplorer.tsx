@@ -1,7 +1,7 @@
 import { useMemo, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { useTranslation } from 'react-i18next'
-import { Eye, FileBarChart, Pencil, Search } from 'lucide-react'
+import { CheckCircle2, Eye, FileBarChart, Lock, Pencil, Search } from 'lucide-react'
 import type { ResultRow } from '@/lib/analytics'
 import { buildResultRows } from '@/lib/analytics'
 import { useDataStore } from '@/store/dataStore'
@@ -12,6 +12,7 @@ import { Select } from '@/components/ui/Select'
 import { Badge } from '@/components/ui/Badge'
 import { EmptyState } from '@/components/ui/EmptyState'
 import { Modal } from '@/components/ui/Modal'
+import { ScoreInput } from '@/components/evaluation/ScoreInput'
 
 type StatusFilter = 'all' | 'completed' | 'not-completed'
 type SortKey = 'nameAsc' | 'nameDesc' | 'scoreHigh' | 'scoreLow'
@@ -36,6 +37,8 @@ export function ResultsExplorer({ mode, evaluatorId }: ResultsExplorerProps) {
   const periods = useDataStore((s) => s.periods)
   const evaluations = useDataStore((s) => s.evaluations)
   const fields = useDataStore((s) => s.fields)
+  const saveScore = useDataStore((s) => s.saveScore)
+  const submitEvaluation = useDataStore((s) => s.submitEvaluation)
 
   const [search, setSearch] = useState('')
   const [evaluatorFilter, setEvaluatorFilter] = useState('all')
@@ -46,6 +49,7 @@ export function ResultsExplorer({ mode, evaluatorId }: ResultsExplorerProps) {
   const [statusFilter, setStatusFilter] = useState<StatusFilter>('all')
   const [sort, setSort] = useState<SortKey>('nameAsc')
   const [detail, setDetail] = useState<ResultRow | null>(null)
+  const [notice, setNotice] = useState<string | null>(null)
 
   const rows = useMemo(() => {
     const scoped =
@@ -126,6 +130,40 @@ export function ResultsExplorer({ mode, evaluatorId }: ResultsExplorerProps) {
 
   const statusLabel = (completed: boolean) =>
     t(completed ? 'evaluation.completed' : 'evaluation.notCompleted')
+
+  const activeDetail = detail
+    ? rows.find((row) => row.record.id === detail.record.id) ?? detail
+    : null
+
+  const handleAdminSave = (
+    row: ResultRow,
+    taskId: string,
+    fieldId: string,
+    value: number | null,
+  ) => {
+    const result = saveScore(
+      {
+        evaluatorId: row.record.evaluatorId,
+        studentId: row.student.id,
+        periodId: row.record.periodId,
+        taskId,
+        fieldId,
+        value,
+      },
+      { allowClosed: true },
+    )
+    setNotice(result.ok ? null : `errors.${result.error}`)
+  }
+
+  const handleAdminSubmit = (row: ResultRow) => {
+    const result = submitEvaluation(
+      row.record.evaluatorId,
+      row.student.id,
+      row.record.periodId,
+      { allowClosed: true },
+    )
+    setNotice(result.ok ? 'evaluation.submitSuccess' : `errors.${result.error}`)
+  }
 
   return (
     <div className="space-y-6">
@@ -336,7 +374,10 @@ export function ResultsExplorer({ mode, evaluatorId }: ResultsExplorerProps) {
                     <Button
                       size="sm"
                       variant="outline"
-                      onClick={() => setDetail(row)}
+                      onClick={() => {
+                        setNotice(null)
+                        setDetail(row)
+                      }}
                     >
                       <Eye className="h-4 w-4" />
                       {t('results.view')}
@@ -351,7 +392,10 @@ export function ResultsExplorer({ mode, evaluatorId }: ResultsExplorerProps) {
 
       <Modal
         open={Boolean(detail)}
-        onClose={() => setDetail(null)}
+        onClose={() => {
+          setDetail(null)
+          setNotice(null)
+        }}
         title={t('results.detailTitle')}
         size="xl"
         footer={
@@ -359,38 +403,57 @@ export function ResultsExplorer({ mode, evaluatorId }: ResultsExplorerProps) {
             <Button variant="outline" onClick={() => setDetail(null)}>
               {t('common.close')}
             </Button>
-            {detail && mode === 'evaluator' && (
-              <Button
-                onClick={() => {
-                  navigate(
-                    `/evaluator/evaluation?student=${detail.student.id}&period=${detail.record.periodId}`,
-                  )
-                  setDetail(null)
-                }}
-              >
-                <Pencil className="h-4 w-4" />
-                {t('results.editEvaluation')}
-              </Button>
-            )}
+            {activeDetail &&
+              mode === 'admin' &&
+              activeDetail.progress.allComplete &&
+              !activeDetail.progress.submitted && (
+                <Button onClick={() => handleAdminSubmit(activeDetail)}>
+                  <CheckCircle2 className="h-4 w-4" />
+                  {t('results.markSubmitted')}
+                </Button>
+              )}
+            {activeDetail &&
+              mode === 'evaluator' &&
+              activeDetail.period?.status === 'active' && (
+                <Button
+                  onClick={() => {
+                    navigate(
+                      `/evaluator/evaluation?student=${activeDetail.student.id}&period=${activeDetail.record.periodId}`,
+                    )
+                    setDetail(null)
+                  }}
+                >
+                  <Pencil className="h-4 w-4" />
+                  {t('results.editEvaluation')}
+                </Button>
+              )}
+            {activeDetail &&
+              mode === 'evaluator' &&
+              activeDetail.period?.status !== 'active' && (
+                <span className="inline-flex items-center gap-1.5 text-xs text-text-muted">
+                  <Lock className="h-3.5 w-3.5" />
+                  {t('results.periodClosed')}
+                </span>
+              )}
           </>
         }
       >
-        {detail && (
+        {activeDetail && (
           <div className="space-y-5">
             <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
               <div>
                 <p className="text-xs text-text-muted">{t('results.student')}</p>
                 <p className="text-sm font-medium text-text">
-                  {detail.student.fullName}
+                  {activeDetail.student.fullName}
                 </p>
                 <p className="text-xs text-text-muted">
-                  {detail.student.studentId}
+                  {activeDetail.student.studentId}
                 </p>
               </div>
               <div>
                 <p className="text-xs text-text-muted">{t('results.level')}</p>
                 <p className="text-sm font-medium text-text">
-                  {detail.level?.name ?? '—'}
+                  {activeDetail.level?.name ?? '—'}
                 </p>
               </div>
               {mode === 'admin' && (
@@ -399,22 +462,37 @@ export function ResultsExplorer({ mode, evaluatorId }: ResultsExplorerProps) {
                     {t('results.evaluator')}
                   </p>
                   <p className="text-sm font-medium text-text">
-                    {detail.evaluator.fullName}
+                    {activeDetail.evaluator.fullName}
                   </p>
                 </div>
               )}
               <div>
                 <p className="text-xs text-text-muted">{t('results.period')}</p>
-                <p className="text-sm font-medium text-text">
-                  {detail.period?.name ?? '—'}
+                <p className="flex flex-wrap items-center gap-2 text-sm font-medium text-text">
+                  {activeDetail.period?.name ?? '—'}
+                  <Badge
+                    tone={
+                      activeDetail.period?.status === 'active'
+                        ? 'success'
+                        : 'neutral'
+                    }
+                  >
+                    {t(
+                      activeDetail.period?.status === 'active'
+                        ? 'periods.active'
+                        : 'periods.closed',
+                    )}
+                  </Badge>
                 </p>
               </div>
               <div>
                 <p className="text-xs text-text-muted">{t('results.status')}</p>
                 <Badge
-                  tone={detail.progress.completed ? 'success' : 'neutral'}
+                  tone={
+                    activeDetail.progress.completed ? 'success' : 'neutral'
+                  }
                 >
-                  {statusLabel(detail.progress.completed)}
+                  {statusLabel(activeDetail.progress.completed)}
                 </Badge>
               </div>
               <div>
@@ -422,13 +500,32 @@ export function ResultsExplorer({ mode, evaluatorId }: ResultsExplorerProps) {
                   {t('results.overallScore')}
                 </p>
                 <p className="text-sm font-semibold text-text">
-                  {detail.progress.score} / {detail.progress.maxScore}
+                  {activeDetail.progress.score} / {activeDetail.progress.maxScore}
                 </p>
               </div>
             </div>
 
+            {notice && (
+              <div
+                className={`flex items-center justify-between gap-3 rounded-xl border px-3 py-2 text-sm ${
+                  notice.startsWith('errors.')
+                    ? 'border-danger/30 bg-danger/10 text-danger'
+                    : 'border-success/30 bg-success/10 text-success'
+                }`}
+              >
+                <span>{t(notice)}</span>
+                <button
+                  type="button"
+                  onClick={() => setNotice(null)}
+                  className="text-xs font-medium underline"
+                >
+                  {t('common.close')}
+                </button>
+              </div>
+            )}
+
             <div className="space-y-3">
-              {detail.progress.tasks.map((entry) => (
+              {activeDetail.progress.tasks.map((entry) => (
                 <div
                   key={entry.task.id}
                   className="rounded-xl border border-border p-4"
@@ -453,7 +550,9 @@ export function ResultsExplorer({ mode, evaluatorId }: ResultsExplorerProps) {
                   <div className="mt-3 divide-y divide-border">
                     {entry.task.fields.map((field) => {
                       const value =
-                        detail.record.scores[entry.task.id]?.[field.fieldId]
+                        activeDetail.record.scores[entry.task.id]?.[
+                          field.fieldId
+                        ]
                       return (
                         <div
                           key={field.fieldId}
@@ -462,14 +561,30 @@ export function ResultsExplorer({ mode, evaluatorId }: ResultsExplorerProps) {
                           <span className="text-text">
                             {fieldName(field.fieldId)}
                           </span>
-                          <span className="text-text-muted">
-                            <span className="font-medium text-text">
-                              {typeof value === 'number'
-                                ? value
-                                : t('results.notAvailable')}
-                            </span>{' '}
-                            / {field.maxScore}
-                          </span>
+                          {mode === 'admin' ? (
+                            <ScoreInput
+                              value={typeof value === 'number' ? value : null}
+                              max={field.maxScore}
+                              label={fieldName(field.fieldId)}
+                              onCommit={(next) =>
+                                handleAdminSave(
+                                  activeDetail,
+                                  entry.task.id,
+                                  field.fieldId,
+                                  next,
+                                )
+                              }
+                            />
+                          ) : (
+                            <span className="text-text-muted">
+                              <span className="font-medium text-text">
+                                {typeof value === 'number'
+                                  ? value
+                                  : t('results.notAvailable')}
+                              </span>{' '}
+                              / {field.maxScore}
+                            </span>
+                          )}
                         </div>
                       )
                     })}
@@ -480,8 +595,13 @@ export function ResultsExplorer({ mode, evaluatorId }: ResultsExplorerProps) {
 
             <p className="text-xs text-text-muted">
               {t('results.lastUpdated')}:{' '}
-              {new Date(detail.record.updatedAt).toLocaleString()}
+              {new Date(activeDetail.record.updatedAt).toLocaleString()}
             </p>
+            {mode === 'admin' && (
+              <p className="text-xs text-text-muted">
+                {t('results.adminEditHint')}
+              </p>
+            )}
           </div>
         )}
       </Modal>

@@ -1,7 +1,7 @@
 import { useMemo, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { useTranslation } from 'react-i18next'
-import { ClipboardCheck, Info, Search, Users } from 'lucide-react'
+import { ClipboardCheck, Info, Lock, Search, Users } from 'lucide-react'
 import type { Student } from '@/types'
 import { useAuthStore } from '@/store/authStore'
 import { useDataStore } from '@/store/dataStore'
@@ -32,7 +32,7 @@ export function EvaluatorStudentsPage() {
   const [search, setSearch] = useState('')
   const [levelFilter, setLevelFilter] = useState('all')
 
-  const activePeriod = periods.find((p) => p.isActive) ?? periods[0]
+  const activePeriod = periods.find((p) => p.status === 'active')
 
   const accessible = useMemo(
     () =>
@@ -93,6 +93,13 @@ export function EvaluatorStudentsPage() {
         <Info className="mt-0.5 h-4 w-4 shrink-0" />
         <span>{t('students.accessNote')}</span>
       </div>
+
+      {!activePeriod && (
+        <div className="flex items-center gap-2 rounded-xl border border-warning/30 bg-warning/10 px-3 py-2 text-sm text-warning">
+          <Lock className="h-4 w-4" />
+          {t('periods.noActive')}
+        </div>
+      )}
 
       <div className="grid gap-3 rounded-2xl border border-border bg-surface p-4 shadow-card sm:grid-cols-[1.6fr_1fr]">
         <div className="relative">
@@ -185,6 +192,7 @@ export function EvaluatorStudentsPage() {
                       <Button
                         size="sm"
                         variant="outline"
+                        disabled={!activePeriod}
                         onClick={() =>
                           navigate(
                             `/evaluator/evaluation?student=${student.id}`,

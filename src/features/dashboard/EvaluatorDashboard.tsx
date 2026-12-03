@@ -45,7 +45,7 @@ export function EvaluatorDashboard() {
   const assignments = useDataStore((s) => s.assignments)
   const evaluations = useDataStore((s) => s.evaluations)
 
-  const activePeriod = periods.find((p) => p.isActive) ?? periods[0]
+  const activePeriod = periods.find((p) => p.status === 'active')
 
   const accessible = user
     ? getAccessibleStudents(user.id, students, assignments)

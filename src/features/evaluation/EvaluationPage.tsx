@@ -10,6 +10,7 @@ import {
   Search,
   Users,
 } from 'lucide-react'
+import { ScoreInput } from '@/components/evaluation/ScoreInput'
 import type { EvaluationRecord, Student, Task } from '@/types'
 import { useAuthStore } from '@/store/authStore'
 import { useDataStore } from '@/store/dataStore'
@@ -40,65 +41,6 @@ function initials(name: string): string {
     .map((part) => part.charAt(0))
     .join('')
     .toUpperCase()
-}
-
-function isValidScore(draft: string, max: number): boolean {
-  if (!/^\d+$/.test(draft)) return false
-  const value = Number(draft)
-  return Number.isInteger(value) && value >= 0 && value <= max
-}
-
-interface ScoreInputProps {
-  value: number | null
-  max: number
-  label: string
-  onCommit: (value: number | null) => void
-}
-
-function ScoreInput({ value, max, label, onCommit }: ScoreInputProps) {
-  const { t } = useTranslation()
-  const [draft, setDraft] = useState(value === null ? '' : String(value))
-
-  useEffect(() => {
-    setDraft(value === null ? '' : String(value))
-  }, [value])
-
-  const invalid = draft !== '' && !isValidScore(draft, max)
-
-  return (
-    <div className="flex items-center gap-2">
-      <Input
-        type="number"
-        inputMode="numeric"
-        min={0}
-        max={max}
-        step={1}
-        value={draft}
-        aria-label={label}
-        onChange={(event) => {
-          if (event.target.validity.badInput) {
-            setDraft(value === null ? '' : String(value))
-            return
-          }
-          const next = event.target.value
-          setDraft(next)
-          if (next === '') {
-            onCommit(null)
-          } else if (isValidScore(next, max)) {
-            onCommit(Number(next))
-          }
-        }}
-        onBlur={() => {
-          if (invalid) setDraft(value === null ? '' : String(value))
-        }}
-        className={`w-24 text-center ${invalid ? 'border-danger' : ''}`}
-      />
-      <span className="text-sm text-text-muted">
-        / {max}
-      </span>
-      <span className="sr-only">{t('evaluation.scoreHint')}</span>
-    </div>
-  )
 }
 
 interface TaskCardProps {
@@ -187,10 +129,11 @@ export function EvaluationPage() {
   const [notice, setNotice] = useState<Notice | null>(null)
 
   const periodParam = params.get('period')
+  const requestedPeriod = periods.find((p) => p.id === periodParam)
   const activePeriod =
-    periods.find((p) => p.id === periodParam) ??
-    periods.find((p) => p.isActive) ??
-    periods[0]
+    requestedPeriod?.status === 'active'
+      ? requestedPeriod
+      : periods.find((p) => p.status === 'active')
 
   const openStudent = (id: string) => {
     if (activePeriod) {

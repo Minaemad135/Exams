@@ -39,7 +39,7 @@ export function TaskFormModal({ open, onClose, task }: TaskFormModalProps) {
   useEffect(() => {
     if (!open) return
     const defaultPeriod =
-      periods.find((p) => p.isActive)?.id ?? periods[0]?.id ?? ''
+      periods.find((p) => p.status === 'active')?.id ?? periods[0]?.id ?? ''
     setName(task?.name ?? '')
     setDescription(task?.description ?? '')
     setType(task?.type ?? 'common')

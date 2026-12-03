@@ -68,12 +68,15 @@ export interface Task {
   createdAt: string
 }
 
+export type PeriodStatus = 'active' | 'closed'
+
 export interface EvaluationPeriod {
   id: string
   name: string
   startDate?: string
   endDate?: string
-  isActive: boolean
+  status: PeriodStatus
+  published: boolean
   createdAt: string
 }
 

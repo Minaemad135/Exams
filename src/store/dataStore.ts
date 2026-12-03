@@ -41,6 +41,11 @@ export type StoreError =
   | 'levelInUse'
   | 'fieldInUse'
   | 'taskInUse'
+  | 'taskPeriodLocked'
+  | 'taskLocked'
+  | 'periodInUse'
+  | 'periodClosed'
+  | 'invalidDateRange'
   | 'hasEvaluations'
   | 'fieldsMustTotalTen'
   | 'invalidMaxScore'
@@ -77,6 +82,12 @@ export interface TaskInput {
   periodId: string
   status: AccountStatus
   fields: TaskFieldConfig[]
+}
+
+export interface PeriodInput {
+  name: string
+  startDate?: string
+  endDate?: string
 }
 
 export interface ScoreInput {
@@ -133,11 +144,22 @@ interface DataState {
   deleteTask: (id: string) => Result
   setTaskStatus: (id: string, status: AccountStatus) => Result
 
-  saveScore: (input: ScoreInput) => Result
+  addPeriod: (input: PeriodInput) => ResultWith<EvaluationPeriod>
+  updatePeriod: (id: string, input: PeriodInput) => Result
+  deletePeriod: (id: string) => Result
+  activatePeriod: (id: string) => Result
+  closePeriod: (id: string) => Result
+  duplicatePeriod: (id: string) => ResultWith<EvaluationPeriod>
+
+  saveScore: (
+    input: ScoreInput,
+    options?: { allowClosed?: boolean },
+  ) => Result
   submitEvaluation: (
     evaluatorId: string,
     studentId: string,
     periodId: string,
+    options?: { allowClosed?: boolean },
   ) => Result
 
   resetData: () => void
@@ -193,7 +215,10 @@ export const useDataStore = create<DataState>()(
       },
 
       deleteLevel: (id) => {
-        const inUse = get().students.some((s) => s.levelId === id)
+        const inUse =
+          get().students.some((s) => s.levelId === id) ||
+          get().tasks.some((t) => t.levelIds.includes(id)) ||
+          get().evaluations.some((e) => e.levelId === id)
         if (inUse) return { ok: false, error: 'levelInUse' }
         set({ levels: get().levels.filter((l) => l.id !== id) })
         return { ok: true }
@@ -446,6 +471,20 @@ export const useDataStore = create<DataState>()(
       },
 
       updateTask: (id, input) => {
+        const existing = get().tasks.find((t) => t.id === id)
+        if (!existing) return { ok: false, error: 'notFound' }
+        const hasScores = get().evaluations.some(
+          (e) => Object.keys(e.scores[id] ?? {}).length > 0,
+        )
+        if (existing.periodId !== input.periodId && hasScores) {
+          return { ok: false, error: 'taskPeriodLocked', field: 'periodId' }
+        }
+        const closed = get().periods.find(
+          (p) => p.id === existing.periodId,
+        )?.status === 'closed'
+        if (closed && hasScores) {
+          return { ok: false, error: 'taskLocked' }
+        }
         const result = validateTaskInput(input, get())
         if (!result.ok) return result
         set({
@@ -479,6 +518,15 @@ export const useDataStore = create<DataState>()(
       setTaskStatus: (id, status) => {
         const task = get().tasks.find((t) => t.id === id)
         if (!task) return { ok: false, error: 'notFound' }
+        const hasScores = get().evaluations.some(
+          (e) => Object.keys(e.scores[id] ?? {}).length > 0,
+        )
+        const closed =
+          get().periods.find((p) => p.id === task.periodId)?.status ===
+          'closed'
+        if (closed && hasScores) {
+          return { ok: false, error: 'taskLocked' }
+        }
         if (status === 'active') {
           const total = task.fields.reduce((sum, f) => sum + f.maxScore, 0)
           if (total !== 10) return { ok: false, error: 'fieldsMustTotalTen' }
@@ -489,11 +537,117 @@ export const useDataStore = create<DataState>()(
         return { ok: true }
       },
 
-      saveScore: (input) => {
+      addPeriod: (input) => {
+        const result = validatePeriodInput(input)
+        if (!result.ok) return result
+        const period: EvaluationPeriod = {
+          id: uid(),
+          name: input.name.trim(),
+          startDate: input.startDate || undefined,
+          endDate: input.endDate || undefined,
+          status: 'closed',
+          published: false,
+          createdAt: new Date().toISOString(),
+        }
+        set({ periods: [...get().periods, period] })
+        return { ok: true, data: period }
+      },
+
+      updatePeriod: (id, input) => {
+        const result = validatePeriodInput(input)
+        if (!result.ok) return result
+        if (!get().periods.some((p) => p.id === id)) {
+          return { ok: false, error: 'notFound' }
+        }
+        set({
+          periods: get().periods.map((p) =>
+            p.id === id
+              ? {
+                  ...p,
+                  name: input.name.trim(),
+                  startDate: input.startDate || undefined,
+                  endDate: input.endDate || undefined,
+                }
+              : p,
+          ),
+        })
+        return { ok: true }
+      },
+
+      deletePeriod: (id) => {
+        const inUse =
+          get().tasks.some((t) => t.periodId === id) ||
+          get().evaluations.some((e) => e.periodId === id)
+        if (inUse) return { ok: false, error: 'periodInUse' }
+        set({ periods: get().periods.filter((p) => p.id !== id) })
+        return { ok: true }
+      },
+
+      activatePeriod: (id) => {
+        if (!get().periods.some((p) => p.id === id)) {
+          return { ok: false, error: 'notFound' }
+        }
+        set({
+          periods: get().periods.map((p) => ({
+            ...p,
+            status: p.id === id ? 'active' : 'closed',
+          })),
+        })
+        return { ok: true }
+      },
+
+      closePeriod: (id) => {
+        if (!get().periods.some((p) => p.id === id)) {
+          return { ok: false, error: 'notFound' }
+        }
+        set({
+          periods: get().periods.map((p) =>
+            p.id === id ? { ...p, status: 'closed' } : p,
+          ),
+        })
+        return { ok: true }
+      },
+
+      duplicatePeriod: (id) => {
+        const source = get().periods.find((p) => p.id === id)
+        if (!source) return { ok: false, error: 'notFound' }
+        const now = new Date().toISOString()
+        const period: EvaluationPeriod = {
+          id: uid(),
+          name: `${source.name} (Copy)`,
+          status: 'closed',
+          published: false,
+          createdAt: now,
+        }
+        const copies = get()
+          .tasks.filter((t) => t.periodId === id)
+          .map((task) => ({
+            ...task,
+            id: uid(),
+            periodId: period.id,
+            fields: task.fields.map((field) => ({ ...field })),
+            createdAt: now,
+          }))
+        set({
+          periods: [...get().periods, period],
+          tasks: [...get().tasks, ...copies],
+        })
+        return { ok: true, data: period }
+      },
+
+      saveScore: (input, options) => {
         const student = get().students.find((s) => s.id === input.studentId)
         if (!student) return { ok: false, error: 'notFound' }
+        const period = get().periods.find((p) => p.id === input.periodId)
+        if (!period) return { ok: false, error: 'notFound' }
+        if (period.status === 'closed' && !options?.allowClosed) {
+          return { ok: false, error: 'periodClosed' }
+        }
         const task = get().tasks.find((t) => t.id === input.taskId)
         if (!task) return { ok: false, error: 'notFound' }
+        if (task.periodId !== input.periodId) {
+          return { ok: false, error: 'invalidTask' }
+        }
         const field = task.fields.find((f) => f.fieldId === input.fieldId)
         if (!field) return { ok: false, error: 'invalidTask' }
         if (input.value !== null) {
@@ -527,7 +681,6 @@ export const useDataStore = create<DataState>()(
               record.id === existing.id
                 ? {
                     ...record,
-                    levelId: student.levelId,
                     scores: { ...record.scores, [input.taskId]: taskScores },
                     updatedAt,
                   }
@@ -553,9 +706,14 @@ export const useDataStore = create<DataState>()(
         return { ok: true }
       },
 
-      submitEvaluation: (evaluatorId, studentId, periodId) => {
+      submitEvaluation: (evaluatorId, studentId, periodId, options) => {
         const student = get().students.find((s) => s.id === studentId)
         if (!student) return { ok: false, error: 'notFound' }
+        const period = get().periods.find((p) => p.id === periodId)
+        if (!period) return { ok: false, error: 'notFound' }
+        if (period.status === 'closed' && !options?.allowClosed) {
+          return { ok: false, error: 'periodClosed' }
+        }
         const record = get().evaluations.find(
           (entry) =>
             entry.evaluatorId === evaluatorId &&
@@ -566,7 +724,7 @@ export const useDataStore = create<DataState>()(
 
         const applicable = getApplicableTasks(
           get().tasks,
-          student.levelId,
+          record.levelId,
           periodId,
         )
         const allComplete =
@@ -595,13 +753,42 @@ export const useDataStore = create<DataState>()(
     }),
     {
       name: 'sep.data',
-      version: 2,
+      version: 3,
       migrate: (persistedState, version) => {
-        const state = persistedState as DataState
-        if (version < 2 && (!state.evaluations || state.evaluations.length === 0)) {
-          return { ...state, evaluations: SEED_EVALUATIONS }
+        const state = persistedState as DataState & {
+          periods?: Array<EvaluationPeriod & { isActive?: boolean }>
         }
-        return state
+        let evaluations = state.evaluations ?? SEED_EVALUATIONS
+        if (version < 2 && evaluations.length === 0) {
+          evaluations = SEED_EVALUATIONS
+        }
+        let periods = state.periods ?? SEED_PERIODS
+        if (version < 3 && Array.isArray(periods)) {
+          let normalized = periods.map((period) => ({
+            id: period.id,
+            name: period.name,
+            startDate: period.startDate,
+            endDate: period.endDate,
+            status:
+              period.status ??
+              ((period as { isActive?: boolean }).isActive
+                ? ('active' as const)
+                : ('closed' as const)),
+            published: period.published ?? false,
+            createdAt: period.createdAt,
+          }))
+          const firstActive = normalized.findIndex(
+            (period) => period.status === 'active',
+          )
+          if (firstActive !== -1) {
+            normalized = normalized.map((period, index) => ({
+              ...period,
+              status: index === firstActive ? 'active' : 'closed',
+            }))
+          }
+          periods = normalized
+        }
+        return { ...state, evaluations, periods } as DataState
       },
       partialize: (state) => ({
         levels: state.levels,
@@ -616,6 +803,20 @@ export const useDataStore = create<DataState>()(
     },
   ),
 )
+
+function validatePeriodInput(input: PeriodInput): Result {
+  if (!input.name.trim()) {
+    return { ok: false, error: 'required', field: 'name' }
+  }
+  if (
+    input.startDate &&
+    input.endDate &&
+    input.startDate > input.endDate
+  ) {
+    return { ok: false, error: 'invalidDateRange', field: 'endDate' }
+  }
+  return { ok: true }
+}
 
 function validateTaskInput(
   input: TaskInput,

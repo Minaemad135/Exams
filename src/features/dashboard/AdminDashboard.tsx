@@ -48,7 +48,7 @@ export function AdminDashboard() {
   const periods = useDataStore((s) => s.periods)
   const evaluations = useDataStore((s) => s.evaluations)
 
-  const activePeriod = periods.find((p) => p.isActive) ?? periods[0]
+  const activePeriod = periods.find((p) => p.status === 'active')
   const activeStudents = students.filter((student) => student.status === 'active')
 
   const studentResults = activePeriod

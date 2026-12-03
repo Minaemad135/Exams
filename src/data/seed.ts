@@ -188,7 +188,8 @@ export const SEED_PERIODS: EvaluationPeriod[] = [
     name: 'الفصل الأول',
     startDate: '2026-01-15',
     endDate: '2026-03-15',
-    isActive: true,
+    status: 'active',
+    published: false,
     createdAt: CREATED,
   },
   {
@@ -196,7 +197,8 @@ export const SEED_PERIODS: EvaluationPeriod[] = [
     name: 'الفصل الثاني',
     startDate: '2026-03-20',
     endDate: '2026-06-10',
-    isActive: false,
+    status: 'closed',
+    published: false,
     createdAt: CREATED,
   },
 ]
