@@ -28,6 +28,7 @@ import {
   isUsernameTaken,
 } from '@/lib/students'
 import { sha256 } from '@/lib/hash'
+import { getApplicableTasks } from '@/lib/evaluation'
 
 export type StoreError =
   | 'required'
@@ -42,7 +43,9 @@ export type StoreError =
   | 'hasEvaluations'
   | 'fieldsMustTotalTen'
   | 'invalidMaxScore'
+  | 'invalidScore'
   | 'invalidTask'
+  | 'incompleteEvaluation'
   | 'notFound'
 
 export interface StudentInput {
@@ -73,6 +76,15 @@ export interface TaskInput {
   periodId: string
   status: AccountStatus
   fields: TaskFieldConfig[]
+}
+
+export interface ScoreInput {
+  evaluatorId: string
+  studentId: string
+  periodId: string
+  taskId: string
+  fieldId: string
+  value: number | null
 }
 
 export type Fail = { ok: false; error: StoreError; field?: string }
@@ -119,6 +131,13 @@ interface DataState {
   updateTask: (id: string, input: TaskInput) => Result
   deleteTask: (id: string) => Result
   setTaskStatus: (id: string, status: AccountStatus) => Result
+
+  saveScore: (input: ScoreInput) => Result
+  submitEvaluation: (
+    evaluatorId: string,
+    studentId: string,
+    periodId: string,
+  ) => Result
 
   resetData: () => void
 }
@@ -465,6 +484,108 @@ export const useDataStore = create<DataState>()(
         }
         set({
           tasks: get().tasks.map((t) => (t.id === id ? { ...t, status } : t)),
+        })
+        return { ok: true }
+      },
+
+      saveScore: (input) => {
+        const student = get().students.find((s) => s.id === input.studentId)
+        if (!student) return { ok: false, error: 'notFound' }
+        const task = get().tasks.find((t) => t.id === input.taskId)
+        if (!task) return { ok: false, error: 'notFound' }
+        const field = task.fields.find((f) => f.fieldId === input.fieldId)
+        if (!field) return { ok: false, error: 'invalidTask' }
+        if (input.value !== null) {
+          if (
+            !Number.isInteger(input.value) ||
+            input.value < 0 ||
+            input.value > field.maxScore
+          ) {
+            return { ok: false, error: 'invalidScore' }
+          }
+        }
+
+        const evaluations = get().evaluations
+        const existing = evaluations.find(
+          (record) =>
+            record.evaluatorId === input.evaluatorId &&
+            record.studentId === input.studentId &&
+            record.periodId === input.periodId,
+        )
+        const updatedAt = new Date().toISOString()
+
+        if (!existing && input.value === null) return { ok: true }
+
+        if (existing) {
+          const taskScores = {
+            ...(existing.scores[input.taskId] ?? {}),
+            [input.fieldId]: input.value,
+          }
+          set({
+            evaluations: evaluations.map((record) =>
+              record.id === existing.id
+                ? {
+                    ...record,
+                    levelId: student.levelId,
+                    scores: { ...record.scores, [input.taskId]: taskScores },
+                    updatedAt,
+                  }
+                : record,
+            ),
+          })
+        } else {
+          const record: EvaluationRecord = {
+            id: uid(),
+            evaluatorId: input.evaluatorId,
+            studentId: input.studentId,
+            periodId: input.periodId,
+            levelId: student.levelId,
+            scores: {
+              [input.taskId]: { [input.fieldId]: input.value },
+            },
+            submitted: false,
+            updatedAt,
+          }
+          set({ evaluations: [...evaluations, record] })
+        }
+
+        return { ok: true }
+      },
+
+      submitEvaluation: (evaluatorId, studentId, periodId) => {
+        const student = get().students.find((s) => s.id === studentId)
+        if (!student) return { ok: false, error: 'notFound' }
+        const record = get().evaluations.find(
+          (entry) =>
+            entry.evaluatorId === evaluatorId &&
+            entry.studentId === studentId &&
+            entry.periodId === periodId,
+        )
+        if (!record) return { ok: false, error: 'incompleteEvaluation' }
+
+        const applicable = getApplicableTasks(
+          get().tasks,
+          student.levelId,
+          periodId,
+        )
+        const allComplete =
+          applicable.length > 0 &&
+          applicable.every((task) =>
+            task.fields.every(
+              (field) =>
+                typeof record.scores[task.id]?.[field.fieldId] === 'number',
+            ),
+          )
+        if (!allComplete) {
+          return { ok: false, error: 'incompleteEvaluation' }
+        }
+
+        set({
+          evaluations: get().evaluations.map((entry) =>
+            entry.id === record.id
+              ? { ...entry, submitted: true, updatedAt: new Date().toISOString() }
+              : entry,
+          ),
         })
         return { ok: true }
       },

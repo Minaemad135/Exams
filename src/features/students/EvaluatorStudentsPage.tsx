@@ -1,10 +1,18 @@
 import { useMemo, useState } from 'react'
+import { useNavigate } from 'react-router-dom'
 import { useTranslation } from 'react-i18next'
-import { Info, Search, Users } from 'lucide-react'
+import { ClipboardCheck, Info, Search, Users } from 'lucide-react'
+import type { Student } from '@/types'
 import { useAuthStore } from '@/store/authStore'
 import { useDataStore } from '@/store/dataStore'
 import { getAccessibleStudents } from '@/lib/permissions'
+import {
+  findEvaluationRecord,
+  getApplicableTasks,
+  getEvaluationProgress,
+} from '@/lib/evaluation'
 import { PageHeader } from '@/components/ui/PageHeader'
+import { Button } from '@/components/ui/Button'
 import { Input } from '@/components/ui/Input'
 import { Select } from '@/components/ui/Select'
 import { Badge } from '@/components/ui/Badge'
@@ -12,13 +20,19 @@ import { EmptyState } from '@/components/ui/EmptyState'
 
 export function EvaluatorStudentsPage() {
   const { t } = useTranslation()
+  const navigate = useNavigate()
   const user = useAuthStore((s) => s.user)
   const students = useDataStore((s) => s.students)
   const levels = useDataStore((s) => s.levels)
+  const tasks = useDataStore((s) => s.tasks)
+  const periods = useDataStore((s) => s.periods)
   const assignments = useDataStore((s) => s.assignments)
+  const evaluations = useDataStore((s) => s.evaluations)
 
   const [search, setSearch] = useState('')
   const [levelFilter, setLevelFilter] = useState('all')
+
+  const activePeriod = periods.find((p) => p.isActive) ?? periods[0]
 
   const accessible = useMemo(
     () =>
@@ -46,6 +60,22 @@ export function EvaluatorStudentsPage() {
 
   const levelName = (id: string) =>
     levels.find((l) => l.id === id)?.name ?? '—'
+
+  const progressFor = (student: Student) => {
+    const record =
+      user && activePeriod
+        ? findEvaluationRecord(
+            evaluations,
+            user.id,
+            student.id,
+            activePeriod.id,
+          )
+        : undefined
+    const applicable = activePeriod
+      ? getApplicableTasks(tasks, student.levelId, activePeriod.id)
+      : []
+    return getEvaluationProgress(record, applicable)
+  }
 
   return (
     <div className="space-y-6">
@@ -92,7 +122,7 @@ export function EvaluatorStudentsPage() {
         <EmptyState icon={Users} title={t('students.empty')} />
       ) : (
         <div className="scrollbar-thin overflow-x-auto rounded-2xl border border-border bg-surface shadow-card">
-          <table className="w-full min-w-[640px] text-sm">
+          <table className="w-full min-w-[820px] text-sm">
             <thead className="bg-muted/40 text-text-muted">
               <tr>
                 <th className="px-4 py-3 text-start font-medium">
@@ -107,27 +137,67 @@ export function EvaluatorStudentsPage() {
                 <th className="px-4 py-3 text-start font-medium">
                   {t('students.colLevel')}
                 </th>
+                <th className="px-4 py-3 text-start font-medium">
+                  {t('evaluation.colScore')}
+                </th>
+                <th className="px-4 py-3 text-start font-medium">
+                  {t('students.colEvaluation')}
+                </th>
+                <th className="px-4 py-3 text-start font-medium">
+                  {t('common.actions')}
+                </th>
               </tr>
             </thead>
             <tbody>
-              {filtered.map((student) => (
-                <tr key={student.id} className="border-t border-border">
-                  <td className="px-4 py-3 font-medium text-text">
-                    {student.fullName}
-                  </td>
-                  <td className="px-4 py-3 text-text-muted">
-                    {student.studentId}
-                  </td>
-                  <td className="px-4 py-3 text-text-muted">
-                    {student.username}
-                  </td>
-                  <td className="px-4 py-3">
-                    <Badge tone="primary">
-                      {levelName(student.levelId)}
-                    </Badge>
-                  </td>
-                </tr>
-              ))}
+              {filtered.map((student) => {
+                const progress = progressFor(student)
+                return (
+                  <tr key={student.id} className="border-t border-border">
+                    <td className="px-4 py-3 font-medium text-text">
+                      {student.fullName}
+                    </td>
+                    <td className="px-4 py-3 text-text-muted">
+                      {student.studentId}
+                    </td>
+                    <td className="px-4 py-3 text-text-muted">
+                      {student.username}
+                    </td>
+                    <td className="px-4 py-3">
+                      <Badge tone="primary">
+                        {levelName(student.levelId)}
+                      </Badge>
+                    </td>
+                    <td className="px-4 py-3 text-text-muted">
+                      {progress.totalFields > 0
+                        ? `${progress.score} / ${progress.maxScore}`
+                        : t('evaluation.notApplicable')}
+                    </td>
+                    <td className="px-4 py-3">
+                      <Badge tone={progress.completed ? 'success' : 'neutral'}>
+                        {t(
+                          progress.completed
+                            ? 'evaluation.completed'
+                            : 'evaluation.notCompleted',
+                        )}
+                      </Badge>
+                    </td>
+                    <td className="px-4 py-3">
+                      <Button
+                        size="sm"
+                        variant="outline"
+                        onClick={() =>
+                          navigate(
+                            `/evaluator/evaluation?student=${student.id}`,
+                          )
+                        }
+                      >
+                        <ClipboardCheck className="h-4 w-4" />
+                        {t('evaluation.evaluate')}
+                      </Button>
+                    </td>
+                  </tr>
+                )
+              })}
             </tbody>
           </table>
         </div>
