@@ -15,6 +15,7 @@ import type {
 } from '@/types'
 import {
   SEED_ASSIGNMENTS,
+  SEED_EVALUATIONS,
   SEED_EVALUATORS,
   SEED_FIELDS,
   SEED_LEVELS,
@@ -149,7 +150,7 @@ const initialData = {
   students: SEED_STUDENTS,
   evaluators: SEED_EVALUATORS,
   assignments: SEED_ASSIGNMENTS,
-  evaluations: [] as EvaluationRecord[],
+  evaluations: SEED_EVALUATIONS,
   fields: SEED_FIELDS,
   tasks: SEED_TASKS,
   periods: SEED_PERIODS,
@@ -594,7 +595,14 @@ export const useDataStore = create<DataState>()(
     }),
     {
       name: 'sep.data',
-      version: 1,
+      version: 2,
+      migrate: (persistedState, version) => {
+        const state = persistedState as DataState
+        if (version < 2 && (!state.evaluations || state.evaluations.length === 0)) {
+          return { ...state, evaluations: SEED_EVALUATIONS }
+        }
+        return state
+      },
       partialize: (state) => ({
         levels: state.levels,
         students: state.students,

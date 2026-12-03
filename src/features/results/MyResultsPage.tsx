@@ -1,12 +1,8 @@
-import { FileBarChart } from 'lucide-react'
-import { PlaceholderPage } from '@/components/layout/PlaceholderPage'
+import { useAuthStore } from '@/store/authStore'
+import { ResultsExplorer } from './ResultsExplorer'
 
 export function MyResultsPage() {
-  return (
-    <PlaceholderPage
-      titleKey="nav.myResults"
-      descriptionKey="pages.myResults"
-      icon={FileBarChart}
-    />
-  )
+  const user = useAuthStore((s) => s.user)
+  if (!user) return null
+  return <ResultsExplorer mode="evaluator" evaluatorId={user.id} />
 }

@@ -186,7 +186,19 @@ export function EvaluationPage() {
   const [taskIndex, setTaskIndex] = useState(0)
   const [notice, setNotice] = useState<Notice | null>(null)
 
-  const activePeriod = periods.find((p) => p.isActive) ?? periods[0]
+  const periodParam = params.get('period')
+  const activePeriod =
+    periods.find((p) => p.id === periodParam) ??
+    periods.find((p) => p.isActive) ??
+    periods[0]
+
+  const openStudent = (id: string) => {
+    if (activePeriod) {
+      setParams({ student: id, period: activePeriod.id })
+    } else {
+      setParams({ student: id })
+    }
+  }
 
   const accessible = useMemo(() => {
     if (!user) return []
@@ -404,7 +416,7 @@ export function EvaluationPage() {
                         <Button
                           size="sm"
                           variant="outline"
-                          onClick={() => setParams({ student: student.id })}
+                          onClick={() => openStudent(student.id)}
                         >
                           <ClipboardCheck className="h-4 w-4" />
                           {t('evaluation.evaluate')}
@@ -487,7 +499,7 @@ export function EvaluationPage() {
             variant="outline"
             size="sm"
             disabled={!prevStudent}
-            onClick={() => prevStudent && setParams({ student: prevStudent.id })}
+            onClick={() => prevStudent && openStudent(prevStudent.id)}
           >
             <ChevronLeft className="h-4 w-4 rtl:rotate-180" />
             {t('evaluation.prevStudent')}
@@ -499,7 +511,7 @@ export function EvaluationPage() {
             variant="outline"
             size="sm"
             disabled={!nextStudent}
-            onClick={() => nextStudent && setParams({ student: nextStudent.id })}
+            onClick={() => nextStudent && openStudent(nextStudent.id)}
           >
             {t('evaluation.nextStudent')}
             <ChevronRight className="h-4 w-4 rtl:rotate-180" />
