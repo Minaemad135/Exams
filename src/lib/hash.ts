@@ -1,4 +1,4 @@
-/** Demo-only password hashing. Replace with backend authentication later. */
+/** Prototype-only password hashing. Replace with backend authentication later. */
 export async function sha256(value: string): Promise<string> {
   const data = new TextEncoder().encode(value)
   const digest = await crypto.subtle.digest('SHA-256', data)

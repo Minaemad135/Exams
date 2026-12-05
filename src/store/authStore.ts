@@ -1,6 +1,6 @@
 import { create } from 'zustand'
 import { persist } from 'zustand/middleware'
-import type { Role, SessionUser } from '@/types'
+import type { SessionUser } from '@/types'
 import { ADMIN_ACCOUNT } from '@/data/seed'
 import { useDataStore } from '@/store/dataStore'
 import { sha256 } from '@/lib/hash'
@@ -12,11 +12,7 @@ export type LoginResult =
 interface AuthState {
   user: SessionUser | null
   impersonator: SessionUser | null
-  loginStaff: (
-    role: Exclude<Role, 'student'>,
-    username: string,
-    password: string,
-  ) => Promise<LoginResult>
+  loginStaff: (username: string, password: string) => Promise<LoginResult>
   loginStudent: (identifier: string) => LoginResult
   loginAsStudent: (studentId: string) => LoginResult
   returnToAdmin: () => void
@@ -28,15 +24,13 @@ export const useAuthStore = create<AuthState>()(
     (set, get) => ({
       user: null,
       impersonator: null,
-      loginStaff: async (role, username, password) => {
+      loginStaff: async (username, password) => {
         const hash = await sha256(password)
         const uname = username.trim().toLowerCase()
+        if (!uname) return { ok: false, error: 'invalidCredentials' }
 
-        if (role === 'admin') {
-          if (
-            uname !== ADMIN_ACCOUNT.username ||
-            hash !== ADMIN_ACCOUNT.passwordHash
-          ) {
+        if (uname === ADMIN_ACCOUNT.username.toLowerCase()) {
+          if (hash !== ADMIN_ACCOUNT.passwordHash) {
             return { ok: false, error: 'invalidCredentials' }
           }
           const user: SessionUser = {

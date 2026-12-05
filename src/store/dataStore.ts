@@ -16,6 +16,7 @@ import type {
   TaskType,
 } from '@/types'
 import {
+  ADMIN_ACCOUNT,
   SEED_ASSIGNMENTS,
   SEED_EVALUATIONS,
   SEED_EVALUATORS,
@@ -333,6 +334,9 @@ export const useDataStore = create<DataState>()(
           return { ok: false, error: 'required', field: 'username' }
         if (!password)
           return { ok: false, error: 'required', field: 'password' }
+        if (username.toLowerCase() === ADMIN_ACCOUNT.username.toLowerCase()) {
+          return { ok: false, error: 'duplicateUsername', field: 'username' }
+        }
         const evaluators = get().evaluators
         if (isUsernameTaken(username, evaluators)) {
           return { ok: false, error: 'duplicateUsername', field: 'username' }
@@ -355,6 +359,9 @@ export const useDataStore = create<DataState>()(
         if (!fullName) return { ok: false, error: 'required', field: 'fullName' }
         if (!username)
           return { ok: false, error: 'required', field: 'username' }
+        if (username.toLowerCase() === ADMIN_ACCOUNT.username.toLowerCase()) {
+          return { ok: false, error: 'duplicateUsername', field: 'username' }
+        }
         const evaluators = get().evaluators
         if (isUsernameTaken(username, evaluators, id)) {
           return { ok: false, error: 'duplicateUsername', field: 'username' }

@@ -5,7 +5,6 @@ import { ArrowRight, Info } from 'lucide-react'
 import { useAuthStore } from '@/store/authStore'
 import { PageHeader } from '@/components/ui/PageHeader'
 import { Card, CardBody } from '@/components/ui/Card'
-import { Badge } from '@/components/ui/Badge'
 
 export interface QuickLink {
   to: string
@@ -25,11 +24,7 @@ export function WelcomePanel({ title, body, links }: WelcomePanelProps) {
 
   return (
     <div className="space-y-6">
-      <PageHeader
-        title={title}
-        description={body}
-        badge={<Badge tone="primary">{t('common.demoBadge')}</Badge>}
-      />
+      <PageHeader title={title} description={body} />
 
       <Card>
         <CardBody className="flex items-start gap-3">

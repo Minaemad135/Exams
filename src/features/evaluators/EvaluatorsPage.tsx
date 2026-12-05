@@ -13,6 +13,7 @@ import {
   UserX,
 } from 'lucide-react'
 import type { AccountStatus, Evaluator } from '@/types'
+import { ADMIN_ACCOUNT } from '@/data/seed'
 import { useDataStore } from '@/store/dataStore'
 import { getAccessibleStudents } from '@/lib/permissions'
 import { PageHeader } from '@/components/ui/PageHeader'
@@ -89,9 +90,10 @@ export function EvaluatorsPage() {
 
   const validateImport = useCallback(
     (rows: Record<string, string>[]): ImportValidationRow[] => {
-      const seenUsernames = new Set(
-        evaluators.map((e) => e.username.toLowerCase()),
-      )
+      const seenUsernames = new Set([
+        ADMIN_ACCOUNT.username.toLowerCase(),
+        ...evaluators.map((e) => e.username.toLowerCase()),
+      ])
       return rows.map((row) => {
         const errors: string[] = []
         const fullName = row.fullName?.trim() ?? ''
@@ -364,7 +366,6 @@ export function EvaluatorsPage() {
         open={importOpen}
         onClose={() => setImportOpen(false)}
         titleKey="import.titleEvaluators"
-        noteKey="import.noteEvaluators"
         fields={[
           {
             key: 'fullName',

@@ -14,12 +14,12 @@ import type {
 import { getApplicableTasks, getEvaluationProgress } from '@/lib/evaluation'
 
 /**
- * Illustrative demo accounts for the frontend prototype only.
- * Passwords are stored as SHA-256 hashes of the documented demo
+ * Illustrative seed accounts for the frontend prototype only.
+ * Passwords are stored as SHA-256 hashes of the documented seed
  * credentials — this is NOT real security and must be replaced by a
  * backend authentication service later.
  *
- * Demo credentials:
+ * Seed credentials:
  *   Admin      → admin / admin123
  *   Evaluators → sara / eval123, omar / eval123, layla / eval123
  *   Students   → login with Student ID or username, no password

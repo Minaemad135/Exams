@@ -42,6 +42,7 @@ export function usePreferences() {
     const root = document.documentElement
     root.lang = language
     root.dir = language === 'ar' ? 'rtl' : 'ltr'
+    document.title = i18n.t('common.appName')
     if (i18n.language !== language) {
       void i18n.changeLanguage(language)
     }

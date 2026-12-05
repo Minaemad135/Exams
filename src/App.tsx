@@ -4,7 +4,8 @@ import { useAuthStore } from '@/store/authStore'
 import { roleHome } from '@/lib/navigation'
 import { RequireAuth } from '@/components/layout/RequireAuth'
 import { AppLayout } from '@/components/layout/AppLayout'
-import { LoginPage } from '@/features/auth/LoginPage'
+import { StudentLoginPage } from '@/features/auth/StudentLoginPage'
+import { StaffLoginPage } from '@/features/auth/StaffLoginPage'
 import { AdminDashboard } from '@/features/dashboard/AdminDashboard'
 import { EvaluatorDashboard } from '@/features/dashboard/EvaluatorDashboard'
 import { StudentDashboard } from '@/features/dashboard/StudentDashboard'
@@ -35,7 +36,8 @@ export default function App() {
   return (
     <HashRouter>
       <Routes>
-        <Route path="/login" element={<LoginPage />} />
+        <Route path="/login" element={<StudentLoginPage />} />
+        <Route path="/staff/login" element={<StaffLoginPage />} />
         <Route path="/" element={<RootRedirect />} />
 
         <Route element={<RequireAuth role="admin" />}>

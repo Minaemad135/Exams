@@ -103,19 +103,6 @@ export function SettingsPage() {
           </CardBody>
         </Card>
       </div>
-
-      <Card>
-        <CardHeader>
-          <div>
-            <h2 className="text-sm font-semibold text-text">
-              {t('settings.demoData')}
-            </h2>
-            <p className="text-xs text-text-muted">
-              {t('settings.demoDataBody')}
-            </p>
-          </div>
-        </CardHeader>
-      </Card>
     </div>
   )
 }
