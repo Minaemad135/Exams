@@ -2,7 +2,7 @@ name: Deploy to GitHub Pages
 
 on:
   push:
-    branches: [feature/stage-7-and-888]
+    branches: [feature/stage-7-and-8]
   workflow_dispatch:
 
 permissions:
