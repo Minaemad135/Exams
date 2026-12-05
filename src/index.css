@@ -1,45 +1,162 @@
-@tailwind base;
+/* @tailwind base;
 @tailwind components;
-@tailwind utilities;
+@tailwind utilities; */
 
-:root {
-  /* Light theme — warm accents on white / subtle grey surfaces */
-  --bg: 247 246 244;
-  --bg-subtle: 254 250 239;
+
+/* Option 1 */
+/* :root {
+  --bg: 248 250 252;
+  --bg-subtle: 241 245 249;
   --surface: 255 255 255;
-  --surface-2: 252 242 217;
-  --muted: 234 230 234;
-  --border: 230 224 218;
-  --text: 42 35 32;
-  --text-muted: 107 95 87;
-  --primary: 120 71 31;
-  --primary-fg: 254 250 239;
-  --primary-soft: 242 197 163;
-  --secondary: 178 143 111;
-  --accent: 242 197 163;
-  --success: 63 122 78;
-  --warning: 165 118 31;
-  --danger: 168 63 54;
+  --surface-2: 226 232 240;
+  --muted: 226 232 240;
+  --border: 203 213 225;
+  --text: 15 23 42;
+  --text-muted: 71 85 105;
+  --primary: 30 64 175;
+  --primary-fg: 255 255 255;
+  --primary-soft: 219 234 254;
+  --secondary: 14 165 233;
+  --accent: 219 234 254;
+  --success: 22 163 74;
+  --warning: 202 138 4;
+  --danger: 220 38 38;
 }
 
 .dark {
-  /* Dark theme — dark grey surfaces with warm accents */
-  --bg: 28 26 25;
-  --bg-subtle: 33 30 28;
-  --surface: 36 33 31;
-  --surface-2: 46 42 39;
-  --muted: 46 42 39;
-  --border: 58 53 49;
-  --text: 245 239 230;
-  --text-muted: 184 173 162;
-  --primary: 178 143 111;
-  --primary-fg: 28 26 25;
-  --primary-soft: 74 58 44;
-  --secondary: 242 197 163;
-  --accent: 120 71 31;
-  --success: 111 174 127;
-  --warning: 216 168 78;
-  --danger: 217 123 112;
+  --bg: 15 23 42;
+  --bg-subtle: 23 33 54;
+  --surface: 30 41 59;
+  --surface-2: 51 65 85;
+  --muted: 51 65 85;
+  --border: 71 85 105;
+  --text: 248 250 252;
+  --text-muted: 148 163 184;
+  --primary: 96 165 250;
+  --primary-fg: 15 23 42;
+  --primary-soft: 30 58 138;
+  --secondary: 56 189 248;
+  --accent: 30 64 175;
+  --success: 74 222 128;
+  --warning: 250 204 21;
+  --danger: 248 113 113;
+} */
+
+/* option 3 */
+/* :root {
+  --bg: 249 249 251;
+  --bg-subtle: 243 242 250;
+  --surface: 255 255 255;
+  --surface-2: 235 233 248;
+  --muted: 232 232 238;
+  --border: 214 214 224;
+  --text: 24 24 34;
+  --text-muted: 96 96 114;
+  --primary: 79 70 229;
+  --primary-fg: 255 255 255;
+  --primary-soft: 224 231 255;
+  --secondary: 139 92 246;
+  --accent: 237 233 254;
+  --success: 22 163 74;
+  --warning: 217 119 6;
+  --danger: 225 29 72;
+}
+
+.dark {
+  --bg: 19 19 26;
+  --bg-subtle: 26 26 36;
+  --surface: 32 32 44;
+  --surface-2: 45 45 62;
+  --muted: 45 45 62;
+  --border: 63 63 86;
+  --text: 244 244 249;
+  --text-muted: 161 161 182;
+  --primary: 129 140 248;
+  --primary-fg: 19 19 26;
+  --primary-soft: 49 46 129;
+  --secondary: 167 139 250;
+  --accent: 79 70 229;
+  --success: 74 222 128;
+  --warning: 251 191 36;
+  --danger: 251 113 133;
+} */
+
+/* option 3 */
+/* :root {
+  --bg: 250 248 245;
+  --bg-subtle: 245 239 232;
+  --surface: 255 255 255;
+  --surface-2: 242 232 220;
+  --muted: 235 227 218;
+  --border: 219 208 196;
+  --text: 41 32 26;
+  --text-muted: 112 96 84;
+  --primary: 180 78 48;
+  --primary-fg: 255 252 248;
+  --primary-soft: 249 224 214;
+  --secondary: 217 130 75;
+  --accent: 249 224 214;
+  --success: 58 125 68;
+  --warning: 186 118 24;
+  --danger: 185 56 56;
+}
+
+.dark {
+  --bg: 26 22 20;
+  --bg-subtle: 34 28 25;
+  --surface: 41 34 30;
+  --surface-2: 54 45 39;
+  --muted: 54 45 39;
+  --border: 72 60 52;
+  --text: 247 241 235;
+  --text-muted: 181 166 154;
+  --primary: 232 126 92;
+  --primary-fg: 26 22 20;
+  --primary-soft: 92 44 30;
+  --secondary: 242 169 116;
+  --accent: 180 78 48;
+  --success: 102 184 114;
+  --warning: 235 174 75;
+  --danger: 235 105 105;
+} */
+
+/* 
+:root {
+  --bg: 250 250 249;
+  --bg-subtle: 244 243 241;
+  --surface: 255 255 255;
+  --surface-2: 236 234 230;
+  --muted: 236 236 234;
+  --border: 224 222 218;
+  --text: 28 27 25;
+  --text-muted: 110 107 102;
+  --primary: 138 106 72;
+  --primary-fg: 255 255 255;
+  --primary-soft: 242 234 224;
+  --secondary: 168 136 102;
+  --accent: 242 234 224;
+  --success: 52 135 78;
+  --warning: 184 132 38;
+  --danger: 190 62 62;
+}
+
+.dark {
+  --bg: 15 15 15;
+  --bg-subtle: 22 22 22;
+  --surface: 27 27 27;
+  --surface-2: 38 38 38;
+  --muted: 38 38 38;
+  --border: 52 52 52;
+  --text: 240 238 235;
+  --text-muted: 150 148 144;
+  --primary: 214 184 148;
+  --primary-fg: 15 15 15;
+  --primary-soft: 54 46 36;
+  --secondary: 186 156 122;
+  --accent: 138 106 72;
+  --success: 96 182 122;
+  --warning: 232 178 82;
+  --danger: 230 104 104;
 }
 
 @layer base {
@@ -88,4 +205,100 @@
     background-color: rgb(var(--border));
     border-radius: 9999px;
   }
+} */
+
+
+
+
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+:root {
+  --bg: 248 248 248;
+  --bg-subtle: 242 242 242;
+  --surface: 255 255 255;
+  --surface-2: 235 235 235;
+  --muted: 235 235 235;
+  --border: 218 218 218;
+  --text: 18 18 18;
+  --text-muted: 102 102 102;
+  --primary: 51 51 51;
+  --primary-fg: 255 255 255;
+  --primary-soft: 230 230 230;
+  --secondary: 102 102 102;
+  --accent: 136 136 136;
+  --success: 63 122 78;
+  --warning: 165 118 31;
+  --danger: 168 63 54;
 }
+
+.dark {
+  --bg: 18 18 18;          
+  --bg-subtle: 24 24 24;   
+  --surface: 28 28 28;     
+  --surface-2: 38 38 38;   
+  --muted: 38 38 38;       
+  --border: 68 68 68;      
+  --text: 224 224 224;     
+  --text-muted: 176 176 176; 
+  --primary: 224 224 224;  
+  --primary-fg: 18 18 18;  
+  --primary-soft: 46 46 46; 
+  --secondary: 176 176 176; 
+  --accent: 136 136 136;   
+  --success: 111 174 127;
+  --warning: 216 168 78;
+  --danger: 217 123 112;
+}
+
+@layer base {
+  * {
+    border-color: rgb(var(--border));
+  }
+
+  html {
+    -webkit-text-size-adjust: 100%;
+  }
+
+  body {
+    margin: 0;
+    min-height: 100vh;
+    background-color: rgb(var(--bg));
+    color: rgb(var(--text));
+    font-family:
+      Inter, 'Segoe UI', Tahoma, 'Noto Naskh Arabic', Arial, sans-serif;
+    -webkit-font-smoothing: antialiased;
+    text-rendering: optimizeLegibility;
+  }
+
+  :focus-visible {
+    outline: 2px solid rgb(var(--accent));
+    outline-offset: 2px;
+  }
+
+  ::selection {
+    background-color: rgb(var(--primary-soft));
+    color: rgb(var(--text));
+  }
+}
+
+@layer utilities {
+  .scrollbar-thin {
+    scrollbar-width: thin;
+    scrollbar-color: rgb(var(--border)) transparent;
+  }
+
+  .scrollbar-thin::-webkit-scrollbar {
+    width: 8px;
+    height: 8px;
+  }
+
+  .scrollbar-thin::-webkit-scrollbar-thumb {
+    background-color: rgb(var(--border));
+    border-radius: 9999px;
+  }
+}
+
+
+
