@@ -38,45 +38,34 @@ const EVAL_PASSWORD_HASH =
 const CREATED = '2026-01-01T00:00:00.000Z'
 
 export const SEED_LEVELS: StudentLevel[] = [
-  { id: 'lvl-3', name: 'الثالث الابتدائي' },
-  { id: 'lvl-4', name: 'الرابع الابتدائي' },
-  { id: 'lvl-youth', name: 'شباب' },
-  { id: 'lvl-grad', name: 'خريجين' },
+  { id: 'lvl-grad', name: 'شباب و خريجيين' },
 ]
 
 export const SEED_EVALUATORS: Evaluator[] = [
   {
     id: 'eval-1',
-    username: 'sara',
-    fullName: 'Sara Al-Harbi',
+    username: 'marina',
+    fullName: 'Marina',
     status: 'active',
     passwordHash: EVAL_PASSWORD_HASH,
     createdAt: CREATED,
   },
   {
     id: 'eval-2',
-    username: 'omar',
-    fullName: 'Omar Nasser',
+    username: 'danial',
+    fullName: 'Danial',
     status: 'active',
     passwordHash: EVAL_PASSWORD_HASH,
     createdAt: CREATED,
-  },
-  {
-    id: 'eval-3',
-    username: 'layla',
-    fullName: 'Layla Ahmed',
-    status: 'active',
-    passwordHash: EVAL_PASSWORD_HASH,
-    createdAt: CREATED,
-  },
+  }
 ]
 
 export const SEED_STUDENTS: Student[] = [
   {
     id: 'stu-1',
     studentId: 'S1001',
-    username: 'ahmed',
-    fullName: 'أحمد محمد',
+    username: 'marina',
+    fullName: 'مارينا',
     levelId: 'lvl-3',
     status: 'active',
     createdAt: CREATED,
@@ -84,84 +73,12 @@ export const SEED_STUDENTS: Student[] = [
   {
     id: 'stu-2',
     studentId: 'S1002',
-    username: 'mona',
-    fullName: 'منى عبدالله',
+    username: 'mario',
+    fullName: 'ماريو',
     levelId: 'lvl-4',
     status: 'active',
     createdAt: CREATED,
-  },
-  {
-    id: 'stu-3',
-    studentId: 'S1003',
-    username: 'khalid',
-    fullName: 'خالد سعيد',
-    levelId: 'lvl-youth',
-    status: 'active',
-    createdAt: CREATED,
-  },
-  {
-    id: 'stu-4',
-    studentId: 'S1004',
-    username: 'fatima',
-    fullName: 'فاطمة الزهراء',
-    levelId: 'lvl-3',
-    status: 'active',
-    createdAt: CREATED,
-  },
-  {
-    id: 'stu-5',
-    studentId: 'S1005',
-    username: 'yousef',
-    fullName: 'يوسف إبراهيم',
-    levelId: 'lvl-3',
-    status: 'active',
-    createdAt: CREATED,
-  },
-  {
-    id: 'stu-6',
-    studentId: 'S1006',
-    username: 'noura',
-    fullName: 'نورة سالم',
-    levelId: 'lvl-4',
-    status: 'active',
-    createdAt: CREATED,
-  },
-  {
-    id: 'stu-7',
-    studentId: 'S1007',
-    username: 'ali',
-    fullName: 'علي حسن',
-    levelId: 'lvl-4',
-    status: 'inactive',
-    createdAt: CREATED,
-  },
-  {
-    id: 'stu-8',
-    studentId: 'S1008',
-    username: 'mariam',
-    fullName: 'مريم يوسف',
-    levelId: 'lvl-youth',
-    status: 'active',
-    createdAt: CREATED,
-  },
-  {
-    id: 'stu-9',
-    studentId: 'S1009',
-    username: 'hassan',
-    fullName: 'حسن أحمد',
-    levelId: 'lvl-grad',
-    status: 'active',
-    createdAt: CREATED,
-  },
-  {
-    id: 'stu-10',
-    studentId: 'S1010',
-    username: 'salma',
-    fullName: 'سلمى خالد',
-    levelId: 'lvl-grad',
-    status: 'inactive',
-    createdAt: CREATED,
-  },
+  }
 ]
 
 export const SEED_ASSIGNMENTS: EvaluatorAssignment[] = [
@@ -176,13 +93,7 @@ export const SEED_ASSIGNMENTS: EvaluatorAssignment[] = [
     mode: 'all',
     levelIds: [],
     studentIds: [],
-  },
-  {
-    evaluatorId: 'eval-3',
-    mode: 'assigned',
-    levelIds: [],
-    studentIds: ['stu-8', 'stu-9'],
-  },
+  }
 ]
 
 export const SEED_PERIODS: EvaluationPeriod[] = [
@@ -208,94 +119,65 @@ export const SEED_PERIODS: EvaluationPeriod[] = [
 
 export const SEED_FIELDS: EvaluationField[] = [
   {
-    id: 'fld-1',
-    name: 'الالتزام',
+    id: "fld-1",
+    name: "تسميع اللحن",
     defaultMaxScore: 7,
-    description: 'الالتزام بالحضور والتعليمات',
+    description: "تسميع اللحن",
     createdAt: CREATED,
   },
   {
-    id: 'fld-2',
-    name: 'الجودة',
+    id: "fld-2",
+    name: "تسميع غيابي",
     defaultMaxScore: 3,
-    description: 'جودة الأداء والمخرجات',
+    description: "تسميع غيابي",
     createdAt: CREATED,
   },
-  {
-    id: 'fld-3',
-    name: 'الإبداع',
-    defaultMaxScore: 4,
-    description: 'الأصالة والأفكار المبتكرة',
-    createdAt: CREATED,
-  },
-  {
-    id: 'fld-4',
-    name: 'الدقة',
-    defaultMaxScore: 4,
-    description: 'دقة العمل وتفاصيله',
-    createdAt: CREATED,
-  },
-  {
-    id: 'fld-5',
-    name: 'العرض',
-    defaultMaxScore: 2,
-    description: 'وضوح العرض والتقديم',
-    createdAt: CREATED,
-  },
-  {
-    id: 'fld-6',
-    name: 'المشاركة',
-    defaultMaxScore: 5,
-    description: 'المشاركة الفعالة في الأنشطة',
-    createdAt: CREATED,
-  },
-]
+];
 
 export const SEED_TASKS: Task[] = [
   {
-    id: 'task-1',
-    name: 'المشاركة الصفية',
-    description: 'تقييم مشاركة الطالب داخل الصف',
-    type: 'common',
+    id: "task-1",
+    name: "لحن الهوس الرابع",
+    description: "لحن الهوس الرابع",
+    type: "common",
     levelIds: [],
-    periodId: 'per-1',
-    status: 'active',
+    periodId: "per-1",
+    status: "active",
     fields: [
-      { fieldId: 'fld-1', maxScore: 5 },
-      { fieldId: 'fld-6', maxScore: 5 },
+      { fieldId: "fld-1", maxScore: 7 },
+      { fieldId: "fld-2", maxScore: 3 },
     ],
     createdAt: CREATED,
   },
   {
-    id: 'task-2',
-    name: 'المشروع النهائي',
-    description: 'مشروع ختامي يقيس الإبداع والدقة والعرض',
-    type: 'level',
-    levelIds: ['lvl-3', 'lvl-4'],
-    periodId: 'per-1',
-    status: 'active',
+    id: "task-2",
+    name: "لحن الهوس التاني",
+    description: "لحن الهوس التاني",
+    type: "level",
+    levelIds: ["lvl-3", "lvl-4"],
+    periodId: "per-1",
+    status: "active",
     fields: [
-      { fieldId: 'fld-3', maxScore: 4 },
-      { fieldId: 'fld-4', maxScore: 4 },
-      { fieldId: 'fld-5', maxScore: 2 },
+      { fieldId: "fld-1", maxScore: 7 },
+      { fieldId: "fld-2", maxScore: 3 },
     ],
     createdAt: CREATED,
   },
   {
-    id: 'task-3',
-    name: 'التقييم الشهري',
-    description: 'تقييم شهري قصير',
-    type: 'common',
+    id: "task-3",
+    name: "لحن تي شوري",
+    description: "لحن تي شوري",
+    type: "common",
     levelIds: [],
-    periodId: 'per-1',
-    status: 'inactive',
+    periodId: "per-1",
+    status: "inactive",
     fields: [
-      { fieldId: 'fld-1', maxScore: 7 },
-      { fieldId: 'fld-2', maxScore: 3 },
+      { fieldId: "fld-1", maxScore: 7 },
+      { fieldId: "fld-2", maxScore: 3 },
     ],
     createdAt: CREATED,
   },
-]
+];
 
 export const SEED_EVALUATIONS: EvaluationRecord[] = [
   {
@@ -309,32 +191,6 @@ export const SEED_EVALUATIONS: EvaluationRecord[] = [
     scores: {
       'task-1': { 'fld-1': 4, 'fld-6': 5 },
       'task-2': { 'fld-3': 3, 'fld-4': 4, 'fld-5': 2 },
-    },
-  },
-  {
-    id: 'evr-2',
-    evaluatorId: 'eval-1',
-    studentId: 'stu-4',
-    periodId: 'per-1',
-    levelId: 'lvl-3',
-    submitted: true,
-    updatedAt: '2026-02-11T10:00:00.000Z',
-    scores: {
-      'task-1': { 'fld-1': 5, 'fld-6': 4 },
-      'task-2': { 'fld-3': 4, 'fld-4': 3, 'fld-5': 2 },
-    },
-  },
-  {
-    id: 'evr-3',
-    evaluatorId: 'eval-1',
-    studentId: 'stu-5',
-    periodId: 'per-1',
-    levelId: 'lvl-3',
-    submitted: false,
-    updatedAt: '2026-02-12T10:00:00.000Z',
-    scores: {
-      'task-1': { 'fld-1': 3, 'fld-6': 4 },
-      'task-2': { 'fld-3': 2, 'fld-4': null, 'fld-5': null },
     },
   },
   {
@@ -374,79 +230,6 @@ export const SEED_EVALUATIONS: EvaluationRecord[] = [
     scores: {
       'task-1': { 'fld-1': 3, 'fld-6': 4 },
       'task-2': { 'fld-3': 2, 'fld-4': 3, 'fld-5': 2 },
-    },
-  },
-  {
-    id: 'evr-7',
-    evaluatorId: 'eval-2',
-    studentId: 'stu-3',
-    periodId: 'per-1',
-    levelId: 'lvl-youth',
-    submitted: true,
-    updatedAt: '2026-02-15T09:00:00.000Z',
-    scores: {
-      'task-1': { 'fld-1': 4, 'fld-6': 4 },
-    },
-  },
-  {
-    id: 'evr-8',
-    evaluatorId: 'eval-2',
-    studentId: 'stu-6',
-    periodId: 'per-1',
-    levelId: 'lvl-4',
-    submitted: false,
-    updatedAt: '2026-02-15T13:00:00.000Z',
-    scores: {
-      'task-1': { 'fld-1': 4, 'fld-6': 3 },
-      'task-2': { 'fld-3': 2, 'fld-4': 2, 'fld-5': null },
-    },
-  },
-  {
-    id: 'evr-9',
-    evaluatorId: 'eval-2',
-    studentId: 'stu-8',
-    periodId: 'per-1',
-    levelId: 'lvl-youth',
-    submitted: true,
-    updatedAt: '2026-02-16T09:00:00.000Z',
-    scores: {
-      'task-1': { 'fld-1': 5, 'fld-6': 5 },
-    },
-  },
-  {
-    id: 'evr-10',
-    evaluatorId: 'eval-2',
-    studentId: 'stu-9',
-    periodId: 'per-1',
-    levelId: 'lvl-grad',
-    submitted: true,
-    updatedAt: '2026-02-16T15:00:00.000Z',
-    scores: {
-      'task-1': { 'fld-1': 3, 'fld-6': 5 },
-    },
-  },
-  {
-    id: 'evr-11',
-    evaluatorId: 'eval-3',
-    studentId: 'stu-8',
-    periodId: 'per-1',
-    levelId: 'lvl-youth',
-    submitted: true,
-    updatedAt: '2026-02-17T10:00:00.000Z',
-    scores: {
-      'task-1': { 'fld-1': 4, 'fld-6': 5 },
-    },
-  },
-  {
-    id: 'evr-12',
-    evaluatorId: 'eval-3',
-    studentId: 'stu-9',
-    periodId: 'per-1',
-    levelId: 'lvl-grad',
-    submitted: true,
-    updatedAt: '2026-02-17T12:00:00.000Z',
-    scores: {
-      'task-1': { 'fld-1': 4, 'fld-6': 4 },
     },
   },
 ]
