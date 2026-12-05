@@ -214,6 +214,27 @@
 @tailwind components;
 @tailwind utilities;
 
+
+/* brown */
+/* :root {
+  --bg: 248 247 243;
+  --bg-subtle: 243 240 234;
+  --surface: 255 255 255;
+  --surface-2: 242 237 229;
+  --muted: 238 234 226;
+  --border: 230 228 220;
+  --text: 41 43 40;
+  --text-muted: 128 132 123;
+  --primary: 121 86 61;
+  --primary-fg: 255 255 255;
+  --primary-soft: 242 235 226;
+  --secondary: 112 116 106;
+  --accent: 121 86 61;
+  --success: 75 130 91;
+  --warning: 175 125 48;
+  --danger: 177 75 65;
+} */
+
 :root {
   --bg: 248 248 248;
   --bg-subtle: 242 242 242;
