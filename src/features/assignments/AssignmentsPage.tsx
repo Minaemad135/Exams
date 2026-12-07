@@ -26,6 +26,7 @@ export function AssignmentsPage() {
   const [studentIds, setStudentIds] = useState<string[]>([])
   const [search, setSearch] = useState('')
   const [saved, setSaved] = useState(false)
+  const [error, setError] = useState<string | null>(null)
 
   useEffect(() => {
     if (!evaluatorId && evaluators[0]) {
@@ -72,10 +73,16 @@ export function AssignmentsPage() {
   const levelName = (id: string) =>
     levels.find((l) => l.id === id)?.name ?? '—'
 
-  const handleSave = () => {
+  const handleSave = async () => {
     if (!evaluatorId) return
-    setAssignment(evaluatorId, { mode, levelIds, studentIds })
-    setSaved(true)
+    setError(null)
+    const result = await setAssignment(evaluatorId, {
+      mode,
+      levelIds,
+      studentIds,
+    })
+    setSaved(result.ok)
+    if (!result.ok) setError(`errors.${result.error}`)
   }
 
   return (
@@ -100,6 +107,7 @@ export function AssignmentsPage() {
                   onChange={(e) => {
                     setEvaluatorId(e.target.value)
                     setSaved(false)
+                    setError(null)
                   }}
                 >
                   {evaluators.map((evaluator) => (
@@ -135,6 +143,7 @@ export function AssignmentsPage() {
                   onChange={(value) => {
                     setMode(value)
                     setSaved(false)
+                    setError(null)
                   }}
                 />
                 <p className="text-sm text-text-muted">
@@ -170,6 +179,7 @@ export function AssignmentsPage() {
                                     toggle(prev, level.id),
                                   )
                                   setSaved(false)
+                                  setError(null)
                                 }}
                                 className={`inline-flex items-center gap-2 rounded-xl border px-3 py-2 text-sm transition-colors ${
                                   selected
@@ -233,6 +243,7 @@ export function AssignmentsPage() {
                                       toggle(prev, student.id),
                                     )
                                     setSaved(false)
+                                    setError(null)
                                   }}
                                   className="h-4 w-4 accent-primary"
                                 />
@@ -259,7 +270,10 @@ export function AssignmentsPage() {
                   </div>
                 )}
 
-                <div className="flex justify-end">
+                <div className="flex flex-col items-end gap-2">
+                  {error && (
+                    <p className="text-sm text-danger">{t(error)}</p>
+                  )}
                   <Button onClick={handleSave}>
                     <Shuffle className="h-4 w-4" />
                     {t('assignments.save')}

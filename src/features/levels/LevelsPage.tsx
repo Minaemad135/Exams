@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react'
 import type { FormEvent } from 'react'
 import { useTranslation } from 'react-i18next'
-import { Layers, Pencil, Plus, Trash2 } from 'lucide-react'
+import { Layers, Loader2, Pencil, Plus, Trash2 } from 'lucide-react'
 import type { StudentLevel } from '@/types'
 import { useDataStore } from '@/store/dataStore'
 import { PageHeader } from '@/components/ui/PageHeader'
@@ -25,6 +25,7 @@ export function LevelsPage() {
   const [editing, setEditing] = useState<StudentLevel | null>(null)
   const [name, setName] = useState('')
   const [error, setError] = useState<string | null>(null)
+  const [busy, setBusy] = useState(false)
   const [deleteTarget, setDeleteTarget] = useState<StudentLevel | null>(null)
   const [notice, setNotice] = useState<string | null>(null)
 
@@ -32,6 +33,7 @@ export function LevelsPage() {
     if (!formOpen) return
     setName(editing?.name ?? '')
     setError(null)
+    setBusy(false)
   }, [formOpen, editing])
 
   const countFor = (levelId: string) =>
@@ -46,19 +48,28 @@ export function LevelsPage() {
     setFormOpen(true)
   }
 
-  const handleSubmit = (event: FormEvent) => {
+  const handleSubmit = async (event: FormEvent) => {
     event.preventDefault()
-    const result = editing ? updateLevel(editing.id, name) : addLevel(name)
-    if (result.ok) {
-      setFormOpen(false)
-    } else {
-      setError(`errors.${result.error}`)
+    if (busy) return
+    setError(null)
+    setBusy(true)
+    try {
+      const result = editing
+        ? await updateLevel(editing.id, name)
+        : await addLevel(name)
+      if (result.ok) {
+        setFormOpen(false)
+      } else {
+        setError(`errors.${result.error}`)
+      }
+    } finally {
+      setBusy(false)
     }
   }
 
-  const handleDelete = () => {
+  const handleDelete = async () => {
     if (!deleteTarget) return
-    const result = deleteLevel(deleteTarget.id)
+    const result = await deleteLevel(deleteTarget.id)
     if (!result.ok) {
       setNotice(`errors.${result.error}`)
     }
@@ -148,7 +159,8 @@ export function LevelsPage() {
             <Button variant="outline" onClick={() => setFormOpen(false)}>
               {t('common.cancel')}
             </Button>
-            <Button type="submit" form="level-form">
+            <Button type="submit" form="level-form" disabled={busy}>
+              {busy && <Loader2 className="h-4 w-4 animate-spin" />}
               {t('common.save')}
             </Button>
           </>

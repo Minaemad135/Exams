@@ -401,12 +401,12 @@ export function EvaluationPage() {
       ? accessible[selectedIndex + 1]
       : undefined
 
-  const handleSave = (
+  const handleSave = async (
     taskId: string,
     fieldId: string,
     value: number | null,
   ) => {
-    const result = saveScore({
+    const result = await saveScore({
       evaluatorId: user.id,
       studentId: selected.id,
       periodId: activePeriod.id,
@@ -421,8 +421,12 @@ export function EvaluationPage() {
     }
   }
 
-  const handleSubmit = () => {
-    const result = submitEvaluation(user.id, selected.id, activePeriod.id)
+  const handleSubmit = async () => {
+    const result = await submitEvaluation(
+      user.id,
+      selected.id,
+      activePeriod.id,
+    )
     if (result.ok) {
       setNotice({ tone: 'success', message: 'evaluation.submitSuccess' })
     } else {

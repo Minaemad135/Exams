@@ -18,10 +18,13 @@ export interface ScoreInputProps {
 export function ScoreInput({ value, max, label, onCommit }: ScoreInputProps) {
   const { t } = useTranslation()
   const [draft, setDraft] = useState(value === null ? '' : String(value))
+  const [focused, setFocused] = useState(false)
 
   useEffect(() => {
-    setDraft(value === null ? '' : String(value))
-  }, [value])
+    if (!focused) {
+      setDraft(value === null ? '' : String(value))
+    }
+  }, [value, focused])
 
   const invalid = draft !== '' && !isValidScore(draft, max)
 
@@ -48,7 +51,9 @@ export function ScoreInput({ value, max, label, onCommit }: ScoreInputProps) {
             onCommit(Number(next))
           }
         }}
+        onFocus={() => setFocused(true)}
         onBlur={() => {
+          setFocused(false)
           if (invalid) setDraft(value === null ? '' : String(value))
         }}
         className={`w-24 text-center ${invalid ? 'border-danger' : ''}`}

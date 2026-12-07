@@ -22,7 +22,7 @@ export interface Evaluator {
   username: string
   fullName: string
   status: AccountStatus
-  passwordHash: string
+  passwordHash?: string
   createdAt: string
 }
 

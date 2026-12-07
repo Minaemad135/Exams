@@ -1,3 +1,5 @@
+export const RESERVED_USERNAME = 'admin'
+
 const ARABIC_TO_LATIN: Record<string, string> = {
   ا: 'a',
   أ: 'a',

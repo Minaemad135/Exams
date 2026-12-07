@@ -154,13 +154,13 @@ export function ResultsExplorer({ mode, evaluatorId }: ResultsExplorerProps) {
     ? rows.find((row) => row.record.id === detail.record.id) ?? detail
     : null
 
-  const handleAdminSave = (
+  const handleAdminSave = async (
     row: ResultRow,
     taskId: string,
     fieldId: string,
     value: number | null,
   ) => {
-    const result = saveScore(
+    const result = await saveScore(
       {
         evaluatorId: row.record.evaluatorId,
         studentId: row.student.id,
@@ -174,8 +174,8 @@ export function ResultsExplorer({ mode, evaluatorId }: ResultsExplorerProps) {
     setNotice(result.ok ? null : `errors.${result.error}`)
   }
 
-  const handleAdminSubmit = (row: ResultRow) => {
-    const result = submitEvaluation(
+  const handleAdminSubmit = async (row: ResultRow) => {
+    const result = await submitEvaluation(
       row.record.evaluatorId,
       row.student.id,
       row.record.periodId,

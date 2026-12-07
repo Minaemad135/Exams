@@ -52,6 +52,16 @@ export function AdminStudentsPage() {
   const [editing, setEditing] = useState<Student | null>(null)
   const [profileStudent, setProfileStudent] = useState<Student | null>(null)
   const [importOpen, setImportOpen] = useState(false)
+  const [notice, setNotice] = useState<string | null>(null)
+
+  const handleStatus = async (student: Student) => {
+    setNotice(null)
+    const result = await setStudentStatus(
+      student.id,
+      student.status === 'active' ? 'inactive' : 'active',
+    )
+    if (!result.ok) setNotice(`errors.${result.error}`)
+  }
 
   const levelName = useCallback(
     (id: string) => levels.find((l) => l.id === id)?.name ?? '—',
@@ -188,7 +198,7 @@ export function AdminStudentsPage() {
   )
 
   const handleImport = useCallback(
-    (rows: Record<string, string>[]) => {
+    async (rows: Record<string, string>[]) => {
       const levelMap = new Map(
         levels.map((l) => [l.name.trim().toLowerCase(), l.id]),
       )
@@ -196,7 +206,7 @@ export function AdminStudentsPage() {
       let failed = 0
       for (const row of rows) {
         const levelId = levelMap.get(row.level.trim().toLowerCase()) ?? ''
-        const result = addStudent({
+        const result = await addStudent({
           fullName: row.fullName,
           studentId: row.studentId,
           username: row.username,
@@ -229,6 +239,19 @@ export function AdminStudentsPage() {
           </>
         }
       />
+
+      {notice && (
+        <div className="flex items-center justify-between gap-3 rounded-xl border border-danger/30 bg-danger/10 px-3 py-2 text-sm text-danger">
+          <span>{t(notice)}</span>
+          <button
+            type="button"
+            onClick={() => setNotice(null)}
+            className="text-xs font-medium underline"
+          >
+            {t('common.close')}
+          </button>
+        </div>
+      )}
 
       <div className="space-y-3 rounded-2xl border border-border bg-surface p-4 shadow-card">
         <div className="grid gap-3 lg:grid-cols-[1.6fr_repeat(3,1fr)_1fr_auto]">
@@ -365,12 +388,7 @@ export function AdminStudentsPage() {
                   variant="ghost"
                   size="sm"
                   className="ms-auto"
-                  onClick={() =>
-                    setStudentStatus(
-                      student.id,
-                      student.status === 'active' ? 'inactive' : 'active',
-                    )
-                  }
+                  onClick={() => handleStatus(student)}
                 >
                   {student.status === 'active' ? (
                     <UserX className="h-4 w-4" />
@@ -477,12 +495,7 @@ export function AdminStudentsPage() {
                       </button>
                       <button
                         type="button"
-                        onClick={() =>
-                          setStudentStatus(
-                            student.id,
-                            student.status === 'active' ? 'inactive' : 'active',
-                          )
-                        }
+                        onClick={() => handleStatus(student)}
                         aria-label={t(
                           student.status === 'active'
                             ? 'common.inactive'

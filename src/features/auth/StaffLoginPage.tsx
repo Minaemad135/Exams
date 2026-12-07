@@ -47,12 +47,21 @@ export function StaffLoginPage() {
       title={t('login.staffTitle')}
       subtitle={t('login.staffSubtitle')}
       footer={
-        <Link
-          to="/login"
-          className="font-medium text-primary hover:underline"
-        >
-          {t('login.studentLogin')}
-        </Link>
+        <div className="flex flex-wrap items-center justify-center gap-2">
+          <Link
+            to="/login"
+            className="font-medium text-primary hover:underline"
+          >
+            {t('login.studentLogin')}
+          </Link>
+          <span className="text-text-muted/60">·</span>
+          <Link
+            to="/setup"
+            className="font-medium text-primary hover:underline"
+          >
+            {t('login.firstTimeSetup')}
+          </Link>
+        </div>
       }
     >
       <form onSubmit={handleSubmit} className="space-y-4">
@@ -60,7 +69,10 @@ export function StaffLoginPage() {
           <Input
             id="username"
             value={username}
-            onChange={(e) => setUsername(e.target.value)}
+            onChange={(e) => {
+              setUsername(e.target.value)
+              setError(null)
+            }}
             placeholder={t('login.usernamePlaceholder')}
             autoComplete="username"
             autoFocus
@@ -72,7 +84,10 @@ export function StaffLoginPage() {
             id="password"
             type="password"
             value={password}
-            onChange={(e) => setPassword(e.target.value)}
+            onChange={(e) => {
+              setPassword(e.target.value)
+              setError(null)
+            }}
             placeholder={t('login.passwordPlaceholder')}
             autoComplete="current-password"
             required

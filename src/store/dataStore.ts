@@ -1,5 +1,4 @@
 import { create } from 'zustand'
-import { persist } from 'zustand/middleware'
 import type {
   AccountStatus,
   Evaluator,
@@ -8,7 +7,6 @@ import type {
   EvaluationPeriod,
   EvaluationRecord,
   LevelPublication,
-  PublishedStudentResult,
   Student,
   StudentLevel,
   Task,
@@ -16,27 +14,12 @@ import type {
   TaskType,
 } from '@/types'
 import {
-  ADMIN_ACCOUNT,
-  SEED_ASSIGNMENTS,
-  SEED_EVALUATIONS,
-  SEED_EVALUATORS,
-  SEED_FIELDS,
-  SEED_LEVELS,
-  SEED_PERIODS,
-  SEED_PUBLICATIONS,
-  SEED_STUDENTS,
-  SEED_TASKS,
-} from '@/data/seed'
-import {
   generateUsername,
   isStudentIdTaken,
   isUsernameTaken,
 } from '@/lib/students'
-import { sha256 } from '@/lib/hash'
-import {
-  getApplicableTasks,
-  getEvaluationProgress,
-} from '@/lib/evaluation'
+import { rpcApi, type LoadedData } from '@/lib/rpcApi'
+import { getSessionToken } from '@/lib/session'
 
 export type StoreError =
   | 'required'
@@ -61,6 +44,39 @@ export type StoreError =
   | 'invalidTask'
   | 'incompleteEvaluation'
   | 'notFound'
+  | 'passwordTooShort'
+  | 'forbidden'
+  | 'unauthorized'
+  | 'unknown'
+
+const storeErrors = new Set<StoreError>([
+  'required',
+  'duplicateStudentId',
+  'duplicateUsername',
+  'duplicateLevel',
+  'duplicateFieldName',
+  'duplicateField',
+  'levelInUse',
+  'fieldInUse',
+  'taskInUse',
+  'taskPeriodLocked',
+  'taskLocked',
+  'periodInUse',
+  'periodClosed',
+  'noStudents',
+  'invalidDateRange',
+  'hasEvaluations',
+  'fieldsMustTotalTen',
+  'invalidMaxScore',
+  'invalidScore',
+  'invalidTask',
+  'incompleteEvaluation',
+  'notFound',
+  'passwordTooShort',
+  'forbidden',
+  'unauthorized',
+  'unknown',
+])
 
 export interface StudentInput {
   fullName: string
@@ -122,840 +138,1032 @@ interface DataState {
   periods: EvaluationPeriod[]
   publications: LevelPublication[]
 
-  addLevel: (name: string) => ResultWith<StudentLevel>
-  updateLevel: (id: string, name: string) => Result
-  deleteLevel: (id: string) => Result
+  hydrate: (data: LoadedData) => void
+  clear: () => void
 
-  addStudent: (input: StudentInput) => ResultWith<Student>
-  updateStudent: (id: string, input: StudentInput) => Result
-  setStudentStatus: (id: string, status: AccountStatus) => void
+  addLevel: (name: string) => Promise<ResultWith<StudentLevel>>
+  updateLevel: (id: string, name: string) => Promise<Result>
+  deleteLevel: (id: string) => Promise<Result>
+
+  addStudent: (input: StudentInput) => Promise<ResultWith<Student>>
+  updateStudent: (id: string, input: StudentInput) => Promise<Result>
+  setStudentStatus: (id: string, status: AccountStatus) => Promise<Result>
 
   addEvaluator: (
     input: EvaluatorInput,
     password: string,
   ) => Promise<ResultWith<Evaluator>>
-  updateEvaluator: (id: string, input: EvaluatorInput) => Result
+  updateEvaluator: (id: string, input: EvaluatorInput) => Promise<Result>
   resetEvaluatorPassword: (id: string, password: string) => Promise<Result>
-  setEvaluatorStatus: (id: string, status: AccountStatus) => void
-  deleteEvaluator: (id: string) => Result
+  setEvaluatorStatus: (id: string, status: AccountStatus) => Promise<Result>
+  deleteEvaluator: (id: string) => Promise<Result>
 
   setAssignment: (
     evaluatorId: string,
     assignment: Omit<EvaluatorAssignment, 'evaluatorId'>,
-  ) => void
+  ) => Promise<Result>
 
-  addField: (input: FieldInput) => ResultWith<EvaluationField>
-  updateField: (id: string, input: FieldInput) => Result
-  deleteField: (id: string) => Result
+  addField: (input: FieldInput) => Promise<ResultWith<EvaluationField>>
+  updateField: (id: string, input: FieldInput) => Promise<Result>
+  deleteField: (id: string) => Promise<Result>
 
-  addTask: (input: TaskInput) => ResultWith<Task>
-  updateTask: (id: string, input: TaskInput) => Result
-  deleteTask: (id: string) => Result
-  setTaskStatus: (id: string, status: AccountStatus) => Result
+  addTask: (input: TaskInput) => Promise<ResultWith<Task>>
+  updateTask: (id: string, input: TaskInput) => Promise<Result>
+  deleteTask: (id: string) => Promise<Result>
+  setTaskStatus: (id: string, status: AccountStatus) => Promise<Result>
 
-  addPeriod: (input: PeriodInput) => ResultWith<EvaluationPeriod>
-  updatePeriod: (id: string, input: PeriodInput) => Result
-  deletePeriod: (id: string) => Result
-  activatePeriod: (id: string) => Result
-  closePeriod: (id: string) => Result
-  duplicatePeriod: (id: string) => ResultWith<EvaluationPeriod>
+  addPeriod: (input: PeriodInput) => Promise<ResultWith<EvaluationPeriod>>
+  updatePeriod: (id: string, input: PeriodInput) => Promise<Result>
+  deletePeriod: (id: string) => Promise<Result>
+  activatePeriod: (id: string) => Promise<Result>
+  closePeriod: (id: string) => Promise<Result>
+  duplicatePeriod: (id: string) => Promise<ResultWith<EvaluationPeriod>>
 
   publishLevel: (input: {
     periodId: string
     levelId: string
     sources: Record<string, string | undefined>
     publishedBy: string
-  }) => ResultWith<LevelPublication>
-  unpublishLevel: (periodId: string, levelId: string) => Result
+  }) => Promise<ResultWith<LevelPublication>>
+  unpublishLevel: (periodId: string, levelId: string) => Promise<Result>
 
   saveScore: (
     input: ScoreInput,
     options?: { allowClosed?: boolean },
-  ) => Result
+  ) => Promise<Result>
   submitEvaluation: (
     evaluatorId: string,
     studentId: string,
     periodId: string,
     options?: { allowClosed?: boolean },
-  ) => Result
+  ) => Promise<Result>
 
   resetData: () => void
 }
 
 const uid = () => crypto.randomUUID()
 
-const initialData = {
-  levels: SEED_LEVELS,
-  students: SEED_STUDENTS,
-  evaluators: SEED_EVALUATORS,
-  assignments: SEED_ASSIGNMENTS,
-  evaluations: SEED_EVALUATIONS,
-  fields: SEED_FIELDS,
-  tasks: SEED_TASKS,
-  periods: SEED_PERIODS,
-  publications: SEED_PUBLICATIONS,
+const createEmptyData = (): LoadedData => ({
+  levels: [],
+  students: [],
+  evaluators: [],
+  assignments: [],
+  evaluations: [],
+  fields: [],
+  tasks: [],
+  periods: [],
+  publications: [],
+})
+
+const scoreWriteQueues = new Map<string, Promise<unknown>>()
+const pendingScoreWrites = new Set<Promise<unknown>>()
+let dataEpoch = 0
+
+function scoreWriteKey(input: ScoreInput): string {
+  return JSON.stringify([
+    input.evaluatorId,
+    input.studentId,
+    input.periodId,
+    input.taskId,
+    input.fieldId,
+  ])
+}
+
+function enqueueScoreWrite<T>(
+  key: string,
+  task: () => Promise<T>,
+): Promise<T> {
+  const previous = scoreWriteQueues.get(key) ?? Promise.resolve()
+  const next = previous.catch(() => undefined).then(task)
+  scoreWriteQueues.set(key, next)
+  pendingScoreWrites.add(next)
+
+  const cleanup = () => {
+    pendingScoreWrites.delete(next)
+    if (scoreWriteQueues.get(key) === next) {
+      scoreWriteQueues.delete(key)
+    }
+  }
+  next.then(cleanup, cleanup)
+
+  return next
+}
+
+async function flushScoreWrites(): Promise<void> {
+  while (pendingScoreWrites.size > 0) {
+    await Promise.allSettled([...pendingScoreWrites])
+  }
+}
+
+function fail(error: string): Fail {
+  return {
+    ok: false,
+    error: storeErrors.has(error as StoreError)
+      ? (error as StoreError)
+      : 'unknown',
+  }
+}
+
+function caughtFailure(caught: unknown): Fail {
+  const message = caught instanceof Error ? caught.message : ''
+  if (message.includes('unauthorized')) {
+    return { ok: false, error: 'unauthorized' }
+  }
+  if (message.includes('forbidden')) {
+    return { ok: false, error: 'forbidden' }
+  }
+  return { ok: false, error: 'unknown' }
 }
 
 function validateMaxScore(value: number): boolean {
   return Number.isInteger(value) && value > 0
 }
 
-export const useDataStore = create<DataState>()(
-  persist(
-    (set, get) => ({
-      ...initialData,
+export const useDataStore = create<DataState>()((set, get) => {
+  const refreshData = async (): Promise<boolean> => {
+    const token = getSessionToken()
+    if (!token) return false
 
-      addLevel: (name) => {
-        const value = name.trim()
-        if (!value) return { ok: false, error: 'required', field: 'name' }
-        const exists = get().levels.some(
-          (l) => l.name.toLowerCase() === value.toLowerCase(),
-        )
-        if (exists) return { ok: false, error: 'duplicateLevel', field: 'name' }
-        const level: StudentLevel = { id: uid(), name: value }
-        set({ levels: [...get().levels, level] })
-        return { ok: true, data: level }
-      },
+    try {
+      const data = await rpcApi.loadData(token)
+      set({ ...data })
+      return true
+    } catch {
+      return false
+    }
+  }
 
-      updateLevel: (id, name) => {
-        const value = name.trim()
-        if (!value) return { ok: false, error: 'required', field: 'name' }
-        const exists = get().levels.some(
-          (l) => l.id !== id && l.name.toLowerCase() === value.toLowerCase(),
-        )
-        if (exists) return { ok: false, error: 'duplicateLevel', field: 'name' }
+  return {
+    ...createEmptyData(),
+
+    hydrate: (data) => set({ ...data }),
+    clear: () => {
+      dataEpoch += 1
+      scoreWriteQueues.clear()
+      pendingScoreWrites.clear()
+      set({ ...createEmptyData() })
+    },
+
+    addLevel: async (name) => {
+      const value = name.trim()
+      if (!value) return { ok: false, error: 'required', field: 'name' }
+
+      const token = getSessionToken()
+      if (!token) return { ok: false, error: 'unauthorized' }
+
+      try {
+        const result = await rpcApi.addLevel(token, value)
+        if (!result.ok) return fail(result.error)
+
+        set({ levels: [...get().levels, result.data] })
+        return { ok: true, data: result.data }
+      } catch (caught) {
+        return caughtFailure(caught)
+      }
+    },
+
+    updateLevel: async (id, name) => {
+      const value = name.trim()
+      if (!value) return { ok: false, error: 'required', field: 'name' }
+
+      const token = getSessionToken()
+      if (!token) return { ok: false, error: 'unauthorized' }
+
+      try {
+        const result = await rpcApi.updateLevel(token, id, value)
+        if (!result.ok) return fail(result.error)
+
         set({
-          levels: get().levels.map((l) =>
-            l.id === id ? { ...l, name: value } : l,
+          levels: get().levels.map((level) =>
+            level.id === id ? { ...level, name: value } : level,
           ),
         })
         return { ok: true }
-      },
+      } catch (caught) {
+        return caughtFailure(caught)
+      }
+    },
 
-      deleteLevel: (id) => {
-        const inUse =
-          get().students.some((s) => s.levelId === id) ||
-          get().tasks.some((t) => t.levelIds.includes(id)) ||
-          get().evaluations.some((e) => e.levelId === id) ||
-          get().publications.some((p) => p.levelId === id)
-        if (inUse) return { ok: false, error: 'levelInUse' }
-        set({ levels: get().levels.filter((l) => l.id !== id) })
+    deleteLevel: async (id) => {
+      const token = getSessionToken()
+      if (!token) return { ok: false, error: 'unauthorized' }
+
+      try {
+        const result = await rpcApi.deleteLevel(token, id)
+        if (!result.ok) return fail(result.error)
+
+        set({ levels: get().levels.filter((level) => level.id !== id) })
         return { ok: true }
-      },
+      } catch (caught) {
+        return caughtFailure(caught)
+      }
+    },
 
-      addStudent: (input) => {
-        const fullName = input.fullName.trim()
-        const studentId = input.studentId.trim()
-        if (!fullName) return { ok: false, error: 'required', field: 'fullName' }
-        if (!studentId)
-          return { ok: false, error: 'required', field: 'studentId' }
-        if (!input.levelId)
-          return { ok: false, error: 'required', field: 'levelId' }
+    addStudent: async (input) => {
+      const fullName = input.fullName.trim()
+      const studentId = input.studentId.trim()
+      if (!fullName) {
+        return { ok: false, error: 'required', field: 'fullName' }
+      }
+      if (!studentId) {
+        return { ok: false, error: 'required', field: 'studentId' }
+      }
+      if (!input.levelId) {
+        return { ok: false, error: 'required', field: 'levelId' }
+      }
 
-        const students = get().students
-        if (isStudentIdTaken(studentId, students)) {
-          return { ok: false, error: 'duplicateStudentId', field: 'studentId' }
+      const students = get().students
+      if (isStudentIdTaken(studentId, students)) {
+        return {
+          ok: false,
+          error: 'duplicateStudentId',
+          field: 'studentId',
         }
+      }
 
-        let username = input.username.trim()
-        if (!username) {
-          username = generateUsername(
-            fullName,
-            studentId,
-            students.map((s) => s.username),
-          )
-        } else if (isUsernameTaken(username, students)) {
-          return { ok: false, error: 'duplicateUsername', field: 'username' }
-        }
+      let username = input.username.trim()
+      if (!username) {
+        username = generateUsername(
+          fullName,
+          studentId,
+          students.map((student) => student.username),
+        )
+      } else if (isUsernameTaken(username, students)) {
+        return { ok: false, error: 'duplicateUsername', field: 'username' }
+      }
 
-        const student: Student = {
-          id: uid(),
+      const token = getSessionToken()
+      if (!token) return { ok: false, error: 'unauthorized' }
+
+      try {
+        const result = await rpcApi.addStudent(token, {
+          ...input,
           fullName,
           studentId,
           username,
-          levelId: input.levelId,
-          status: input.status,
-          createdAt: new Date().toISOString(),
-        }
-        set({ students: [...students, student] })
-        return { ok: true, data: student }
-      },
+        })
+        if (!result.ok) return fail(result.error)
 
-      updateStudent: (id, input) => {
-        const fullName = input.fullName.trim()
-        const studentId = input.studentId.trim()
-        if (!fullName) return { ok: false, error: 'required', field: 'fullName' }
-        if (!studentId)
-          return { ok: false, error: 'required', field: 'studentId' }
-        if (!input.levelId)
-          return { ok: false, error: 'required', field: 'levelId' }
+        set({ students: [...students, result.data] })
+        return { ok: true, data: result.data }
+      } catch (caught) {
+        return caughtFailure(caught)
+      }
+    },
 
-        const students = get().students
-        if (isStudentIdTaken(studentId, students, id)) {
-          return { ok: false, error: 'duplicateStudentId', field: 'studentId' }
+    updateStudent: async (id, input) => {
+      const fullName = input.fullName.trim()
+      const studentId = input.studentId.trim()
+      const username = input.username.trim()
+      if (!fullName) {
+        return { ok: false, error: 'required', field: 'fullName' }
+      }
+      if (!studentId) {
+        return { ok: false, error: 'required', field: 'studentId' }
+      }
+      if (!input.levelId) {
+        return { ok: false, error: 'required', field: 'levelId' }
+      }
+      if (!username) {
+        return { ok: false, error: 'required', field: 'username' }
+      }
+
+      const students = get().students
+      if (isStudentIdTaken(studentId, students, id)) {
+        return {
+          ok: false,
+          error: 'duplicateStudentId',
+          field: 'studentId',
         }
-        const username = input.username.trim()
-        if (!username)
-          return { ok: false, error: 'required', field: 'username' }
-        if (isUsernameTaken(username, students, id)) {
-          return { ok: false, error: 'duplicateUsername', field: 'username' }
-        }
+      }
+      if (isUsernameTaken(username, students, id)) {
+        return { ok: false, error: 'duplicateUsername', field: 'username' }
+      }
+
+      const token = getSessionToken()
+      if (!token) return { ok: false, error: 'unauthorized' }
+
+      try {
+        const result = await rpcApi.updateStudent(token, id, {
+          ...input,
+          fullName,
+          studentId,
+          username,
+        })
+        if (!result.ok) return fail(result.error)
 
         set({
-          students: students.map((s) =>
-            s.id === id
+          students: students.map((student) =>
+            student.id === id
               ? {
-                  ...s,
+                  ...student,
                   fullName,
                   studentId,
                   username,
                   levelId: input.levelId,
                   status: input.status,
                 }
-              : s,
+              : student,
           ),
         })
         return { ok: true }
-      },
+      } catch (caught) {
+        return caughtFailure(caught)
+      }
+    },
 
-      setStudentStatus: (id, status) => {
+    setStudentStatus: async (id, status) => {
+      const token = getSessionToken()
+      if (!token) return { ok: false, error: 'unauthorized' }
+
+      try {
+        const result = await rpcApi.setStudentStatus(token, id, status)
+        if (!result.ok) return fail(result.error)
+
         set({
-          students: get().students.map((s) =>
-            s.id === id ? { ...s, status } : s,
+          students: get().students.map((student) =>
+            student.id === id ? { ...student, status } : student,
           ),
         })
-      },
+        return { ok: true }
+      } catch (caught) {
+        return caughtFailure(caught)
+      }
+    },
 
-      addEvaluator: async (input, password) => {
-        const fullName = input.fullName.trim()
-        const username = input.username.trim()
-        if (!fullName) return { ok: false, error: 'required', field: 'fullName' }
-        if (!username)
-          return { ok: false, error: 'required', field: 'username' }
-        if (!password)
-          return { ok: false, error: 'required', field: 'password' }
-        if (username.toLowerCase() === ADMIN_ACCOUNT.username.toLowerCase()) {
-          return { ok: false, error: 'duplicateUsername', field: 'username' }
-        }
-        const evaluators = get().evaluators
-        if (isUsernameTaken(username, evaluators)) {
-          return { ok: false, error: 'duplicateUsername', field: 'username' }
-        }
-        const evaluator: Evaluator = {
-          id: uid(),
+    addEvaluator: async (input, password) => {
+      const fullName = input.fullName.trim()
+      const username = input.username.trim()
+      if (!fullName) {
+        return { ok: false, error: 'required', field: 'fullName' }
+      }
+      if (!username) {
+        return { ok: false, error: 'required', field: 'username' }
+      }
+      if (!password) {
+        return { ok: false, error: 'required', field: 'password' }
+      }
+
+      const token = getSessionToken()
+      if (!token) return { ok: false, error: 'unauthorized' }
+
+      try {
+        const result = await rpcApi.addEvaluator(token, {
+          ...input,
           fullName,
           username,
-          status: input.status,
-          passwordHash: await sha256(password),
-          createdAt: new Date().toISOString(),
-        }
-        set({ evaluators: [...evaluators, evaluator] })
-        return { ok: true, data: evaluator }
-      },
+          password,
+        })
+        if (!result.ok) return fail(result.error)
 
-      updateEvaluator: (id, input) => {
-        const fullName = input.fullName.trim()
-        const username = input.username.trim()
-        if (!fullName) return { ok: false, error: 'required', field: 'fullName' }
-        if (!username)
-          return { ok: false, error: 'required', field: 'username' }
-        if (username.toLowerCase() === ADMIN_ACCOUNT.username.toLowerCase()) {
-          return { ok: false, error: 'duplicateUsername', field: 'username' }
-        }
-        const evaluators = get().evaluators
-        if (isUsernameTaken(username, evaluators, id)) {
-          return { ok: false, error: 'duplicateUsername', field: 'username' }
-        }
+        set({ evaluators: [...get().evaluators, result.data] })
+        return { ok: true, data: result.data }
+      } catch (caught) {
+        return caughtFailure(caught)
+      }
+    },
+
+    updateEvaluator: async (id, input) => {
+      const fullName = input.fullName.trim()
+      const username = input.username.trim()
+      if (!fullName) {
+        return { ok: false, error: 'required', field: 'fullName' }
+      }
+      if (!username) {
+        return { ok: false, error: 'required', field: 'username' }
+      }
+
+      const token = getSessionToken()
+      if (!token) return { ok: false, error: 'unauthorized' }
+
+      try {
+        const result = await rpcApi.updateEvaluator(token, id, {
+          ...input,
+          fullName,
+          username,
+        })
+        if (!result.ok) return fail(result.error)
+
         set({
-          evaluators: evaluators.map((e) =>
-            e.id === id
-              ? { ...e, fullName, username, status: input.status }
-              : e,
+          evaluators: get().evaluators.map((evaluator) =>
+            evaluator.id === id
+              ? { ...evaluator, fullName, username, status: input.status }
+              : evaluator,
           ),
         })
         return { ok: true }
-      },
+      } catch (caught) {
+        return caughtFailure(caught)
+      }
+    },
 
-      resetEvaluatorPassword: async (id, password) => {
-        if (!password) return { ok: false, error: 'required', field: 'password' }
-        const hash = await sha256(password)
-        set({
-          evaluators: get().evaluators.map((e) =>
-            e.id === id ? { ...e, passwordHash: hash } : e,
-          ),
-        })
-        return { ok: true }
-      },
+    resetEvaluatorPassword: async (id, password) => {
+      if (!password) {
+        return { ok: false, error: 'required', field: 'password' }
+      }
 
-      setEvaluatorStatus: (id, status) => {
-        set({
-          evaluators: get().evaluators.map((e) =>
-            e.id === id ? { ...e, status } : e,
-          ),
-        })
-      },
+      const token = getSessionToken()
+      if (!token) return { ok: false, error: 'unauthorized' }
 
-      deleteEvaluator: (id) => {
-        const hasEvaluations = get().evaluations.some(
-          (e) => e.evaluatorId === id,
+      try {
+        const result = await rpcApi.resetEvaluatorPassword(
+          token,
+          id,
+          password,
         )
-        if (hasEvaluations) return { ok: false, error: 'hasEvaluations' }
+        return result.ok ? { ok: true } : fail(result.error)
+      } catch (caught) {
+        return caughtFailure(caught)
+      }
+    },
+
+    setEvaluatorStatus: async (id, status) => {
+      const token = getSessionToken()
+      if (!token) return { ok: false, error: 'unauthorized' }
+
+      try {
+        const result = await rpcApi.setEvaluatorStatus(token, id, status)
+        if (!result.ok) return fail(result.error)
+
         set({
-          evaluators: get().evaluators.filter((e) => e.id !== id),
-          assignments: get().assignments.filter((a) => a.evaluatorId !== id),
+          evaluators: get().evaluators.map((evaluator) =>
+            evaluator.id === id ? { ...evaluator, status } : evaluator,
+          ),
         })
         return { ok: true }
-      },
+      } catch (caught) {
+        return caughtFailure(caught)
+      }
+    },
 
-      setAssignment: (evaluatorId, assignment) => {
+    deleteEvaluator: async (id) => {
+      const token = getSessionToken()
+      if (!token) return { ok: false, error: 'unauthorized' }
+
+      try {
+        const result = await rpcApi.deleteEvaluator(token, id)
+        if (!result.ok) return fail(result.error)
+
+        set({
+          evaluators: get().evaluators.filter(
+            (evaluator) => evaluator.id !== id,
+          ),
+          assignments: get().assignments.filter(
+            (assignment) => assignment.evaluatorId !== id,
+          ),
+        })
+        return { ok: true }
+      } catch (caught) {
+        return caughtFailure(caught)
+      }
+    },
+
+    setAssignment: async (evaluatorId, assignment) => {
+      const token = getSessionToken()
+      if (!token) return { ok: false, error: 'unauthorized' }
+
+      try {
+        const result = await rpcApi.setAssignment(
+          token,
+          evaluatorId,
+          assignment.mode,
+          assignment.levelIds,
+          assignment.studentIds,
+        )
+        if (!result.ok) return fail(result.error)
+
         const others = get().assignments.filter(
-          (a) => a.evaluatorId !== evaluatorId,
+          (entry) => entry.evaluatorId !== evaluatorId,
         )
-        set({
-          assignments: [...others, { evaluatorId, ...assignment }],
-        })
-      },
+        set({ assignments: [...others, result.data] })
+        return { ok: true }
+      } catch (caught) {
+        return caughtFailure(caught)
+      }
+    },
 
-      addField: (input) => {
-        const name = input.name.trim()
-        if (!name) return { ok: false, error: 'required', field: 'name' }
-        if (!validateMaxScore(input.defaultMaxScore)) {
-          return { ok: false, error: 'invalidMaxScore', field: 'defaultMaxScore' }
+    addField: async (input) => {
+      const name = input.name.trim()
+      if (!name) return { ok: false, error: 'required', field: 'name' }
+      if (!validateMaxScore(input.defaultMaxScore)) {
+        return {
+          ok: false,
+          error: 'invalidMaxScore',
+          field: 'defaultMaxScore',
         }
-        const fields = get().fields
-        if (
-          fields.some((f) => f.name.toLowerCase() === name.toLowerCase())
-        ) {
-          return { ok: false, error: 'duplicateFieldName', field: 'name' }
-        }
-        const field: EvaluationField = {
-          id: uid(),
+      }
+
+      const token = getSessionToken()
+      if (!token) return { ok: false, error: 'unauthorized' }
+
+      try {
+        const result = await rpcApi.addField(token, {
+          ...input,
           name,
-          defaultMaxScore: input.defaultMaxScore,
-          description: input.description?.trim() || undefined,
-          createdAt: new Date().toISOString(),
-        }
-        set({ fields: [...fields, field] })
-        return { ok: true, data: field }
-      },
+        })
+        if (!result.ok) return fail(result.error)
 
-      updateField: (id, input) => {
-        const name = input.name.trim()
-        if (!name) return { ok: false, error: 'required', field: 'name' }
-        if (!validateMaxScore(input.defaultMaxScore)) {
-          return { ok: false, error: 'invalidMaxScore', field: 'defaultMaxScore' }
+        set({ fields: [...get().fields, result.data] })
+        return { ok: true, data: result.data }
+      } catch (caught) {
+        return caughtFailure(caught)
+      }
+    },
+
+    updateField: async (id, input) => {
+      const name = input.name.trim()
+      if (!name) return { ok: false, error: 'required', field: 'name' }
+      if (!validateMaxScore(input.defaultMaxScore)) {
+        return {
+          ok: false,
+          error: 'invalidMaxScore',
+          field: 'defaultMaxScore',
         }
-        const fields = get().fields
-        if (
-          fields.some(
-            (f) => f.id !== id && f.name.toLowerCase() === name.toLowerCase(),
-          )
-        ) {
-          return { ok: false, error: 'duplicateFieldName', field: 'name' }
-        }
+      }
+
+      const token = getSessionToken()
+      if (!token) return { ok: false, error: 'unauthorized' }
+
+      try {
+        const result = await rpcApi.updateField(token, id, {
+          ...input,
+          name,
+        })
+        if (!result.ok) return fail(result.error)
+
         set({
-          fields: fields.map((f) =>
-            f.id === id
+          fields: get().fields.map((field) =>
+            field.id === id
               ? {
-                  ...f,
+                  ...field,
                   name,
                   defaultMaxScore: input.defaultMaxScore,
                   description: input.description?.trim() || undefined,
                 }
-              : f,
+              : field,
           ),
         })
         return { ok: true }
-      },
+      } catch (caught) {
+        return caughtFailure(caught)
+      }
+    },
 
-      deleteField: (id) => {
-        const inUse = get().tasks.some((t) =>
-          t.fields.some((f) => f.fieldId === id),
-        )
-        if (inUse) return { ok: false, error: 'fieldInUse' }
-        set({ fields: get().fields.filter((f) => f.id !== id) })
+    deleteField: async (id) => {
+      const token = getSessionToken()
+      if (!token) return { ok: false, error: 'unauthorized' }
+
+      try {
+        const result = await rpcApi.deleteField(token, id)
+        if (!result.ok) return fail(result.error)
+
+        set({ fields: get().fields.filter((field) => field.id !== id) })
         return { ok: true }
-      },
+      } catch (caught) {
+        return caughtFailure(caught)
+      }
+    },
 
-      addTask: (input) => {
-        const result = validateTaskInput(input, get())
-        if (!result.ok) return result
-        const task: Task = {
-          id: uid(),
+    addTask: async (input) => {
+      const validation = validateTaskInput(input, get())
+      if (!validation.ok) return validation
+
+      const token = getSessionToken()
+      if (!token) return { ok: false, error: 'unauthorized' }
+
+      try {
+        const result = await rpcApi.addTask(token, {
+          ...input,
           name: input.name.trim(),
-          description: input.description?.trim() || undefined,
-          type: input.type,
-          levelIds: input.type === 'level' ? input.levelIds : [],
-          periodId: input.periodId,
-          status: input.status,
-          fields: input.fields.map((f) => ({ ...f })),
-          createdAt: new Date().toISOString(),
-        }
-        set({ tasks: [...get().tasks, task] })
-        return { ok: true, data: task }
-      },
+        })
+        if (!result.ok) return fail(result.error)
 
-      updateTask: (id, input) => {
-        const existing = get().tasks.find((t) => t.id === id)
-        if (!existing) return { ok: false, error: 'notFound' }
-        const hasScores = get().evaluations.some(
-          (e) => Object.keys(e.scores[id] ?? {}).length > 0,
-        )
-        if (existing.periodId !== input.periodId && hasScores) {
-          return { ok: false, error: 'taskPeriodLocked', field: 'periodId' }
-        }
-        const closed = get().periods.find(
-          (p) => p.id === existing.periodId,
-        )?.status === 'closed'
-        if (closed && hasScores) {
-          return { ok: false, error: 'taskLocked' }
-        }
-        const result = validateTaskInput(input, get())
-        if (!result.ok) return result
+        set({ tasks: [...get().tasks, result.data] })
+        return { ok: true, data: result.data }
+      } catch (caught) {
+        return caughtFailure(caught)
+      }
+    },
+
+    updateTask: async (id, input) => {
+      const validation = validateTaskInput(input, get())
+      if (!validation.ok) return validation
+
+      const token = getSessionToken()
+      if (!token) return { ok: false, error: 'unauthorized' }
+
+      try {
+        const result = await rpcApi.updateTask(token, id, {
+          ...input,
+          name: input.name.trim(),
+        })
+        if (!result.ok) return fail(result.error)
+
         set({
-          tasks: get().tasks.map((t) =>
-            t.id === id
+          tasks: get().tasks.map((task) =>
+            task.id === id
               ? {
-                  ...t,
+                  ...task,
                   name: input.name.trim(),
                   description: input.description?.trim() || undefined,
                   type: input.type,
-                  levelIds: input.type === 'level' ? input.levelIds : [],
+                  levelIds:
+                    input.type === 'level' ? input.levelIds : [],
                   periodId: input.periodId,
                   status: input.status,
-                  fields: input.fields.map((f) => ({ ...f })),
+                  fields: input.fields.map((field) => ({ ...field })),
                 }
-              : t,
+              : task,
           ),
         })
         return { ok: true }
-      },
+      } catch (caught) {
+        return caughtFailure(caught)
+      }
+    },
 
-      deleteTask: (id) => {
-        const inUse = get().evaluations.some(
-          (e) => Object.keys(e.scores[id] ?? {}).length > 0,
-        )
-        if (inUse) return { ok: false, error: 'taskInUse' }
-        set({ tasks: get().tasks.filter((t) => t.id !== id) })
+    deleteTask: async (id) => {
+      const token = getSessionToken()
+      if (!token) return { ok: false, error: 'unauthorized' }
+
+      try {
+        const result = await rpcApi.deleteTask(token, id)
+        if (!result.ok) return fail(result.error)
+
+        set({ tasks: get().tasks.filter((task) => task.id !== id) })
         return { ok: true }
-      },
+      } catch (caught) {
+        return caughtFailure(caught)
+      }
+    },
 
-      setTaskStatus: (id, status) => {
-        const task = get().tasks.find((t) => t.id === id)
-        if (!task) return { ok: false, error: 'notFound' }
-        const hasScores = get().evaluations.some(
-          (e) => Object.keys(e.scores[id] ?? {}).length > 0,
-        )
-        const closed =
-          get().periods.find((p) => p.id === task.periodId)?.status ===
-          'closed'
-        if (closed && hasScores) {
-          return { ok: false, error: 'taskLocked' }
-        }
-        if (status === 'active') {
-          const total = task.fields.reduce((sum, f) => sum + f.maxScore, 0)
-          if (total !== 10) return { ok: false, error: 'fieldsMustTotalTen' }
-        }
+    setTaskStatus: async (id, status) => {
+      const token = getSessionToken()
+      if (!token) return { ok: false, error: 'unauthorized' }
+
+      try {
+        const result = await rpcApi.setTaskStatus(token, id, status)
+        if (!result.ok) return fail(result.error)
+
         set({
-          tasks: get().tasks.map((t) => (t.id === id ? { ...t, status } : t)),
+          tasks: get().tasks.map((task) =>
+            task.id === id ? { ...task, status } : task,
+          ),
         })
         return { ok: true }
-      },
+      } catch (caught) {
+        return caughtFailure(caught)
+      }
+    },
 
-      addPeriod: (input) => {
-        const result = validatePeriodInput(input)
-        if (!result.ok) return result
-        const period: EvaluationPeriod = {
-          id: uid(),
+    addPeriod: async (input) => {
+      const validation = validatePeriodInput(input)
+      if (!validation.ok) return validation
+
+      const token = getSessionToken()
+      if (!token) return { ok: false, error: 'unauthorized' }
+
+      try {
+        const result = await rpcApi.addPeriod(token, {
+          ...input,
           name: input.name.trim(),
-          startDate: input.startDate || undefined,
-          endDate: input.endDate || undefined,
-          status: 'closed',
-          published: false,
-          createdAt: new Date().toISOString(),
-        }
-        set({ periods: [...get().periods, period] })
-        return { ok: true, data: period }
-      },
+        })
+        if (!result.ok) return fail(result.error)
 
-      updatePeriod: (id, input) => {
-        const result = validatePeriodInput(input)
-        if (!result.ok) return result
-        if (!get().periods.some((p) => p.id === id)) {
-          return { ok: false, error: 'notFound' }
-        }
+        set({ periods: [...get().periods, result.data] })
+        return { ok: true, data: result.data }
+      } catch (caught) {
+        return caughtFailure(caught)
+      }
+    },
+
+    updatePeriod: async (id, input) => {
+      const validation = validatePeriodInput(input)
+      if (!validation.ok) return validation
+
+      const token = getSessionToken()
+      if (!token) return { ok: false, error: 'unauthorized' }
+
+      try {
+        const result = await rpcApi.updatePeriod(token, id, {
+          ...input,
+          name: input.name.trim(),
+        })
+        if (!result.ok) return fail(result.error)
+
         set({
-          periods: get().periods.map((p) =>
-            p.id === id
+          periods: get().periods.map((period) =>
+            period.id === id
               ? {
-                  ...p,
+                  ...period,
                   name: input.name.trim(),
                   startDate: input.startDate || undefined,
                   endDate: input.endDate || undefined,
                 }
-              : p,
+              : period,
           ),
         })
         return { ok: true }
-      },
+      } catch (caught) {
+        return caughtFailure(caught)
+      }
+    },
 
-      deletePeriod: (id) => {
-        const inUse =
-          get().tasks.some((t) => t.periodId === id) ||
-          get().evaluations.some((e) => e.periodId === id) ||
-          get().publications.some((p) => p.periodId === id)
-        if (inUse) return { ok: false, error: 'periodInUse' }
-        set({ periods: get().periods.filter((p) => p.id !== id) })
+    deletePeriod: async (id) => {
+      const token = getSessionToken()
+      if (!token) return { ok: false, error: 'unauthorized' }
+
+      try {
+        const result = await rpcApi.deletePeriod(token, id)
+        if (!result.ok) return fail(result.error)
+
+        set({ periods: get().periods.filter((period) => period.id !== id) })
         return { ok: true }
-      },
+      } catch (caught) {
+        return caughtFailure(caught)
+      }
+    },
 
-      activatePeriod: (id) => {
-        if (!get().periods.some((p) => p.id === id)) {
-          return { ok: false, error: 'notFound' }
-        }
+    activatePeriod: async (id) => {
+      const token = getSessionToken()
+      if (!token) return { ok: false, error: 'unauthorized' }
+
+      try {
+        const result = await rpcApi.activatePeriod(token, id)
+        if (!result.ok) return fail(result.error)
+
         set({
-          periods: get().periods.map((p) => ({
-            ...p,
-            status: p.id === id ? 'active' : 'closed',
+          periods: get().periods.map((period) => ({
+            ...period,
+            status: period.id === id ? 'active' : 'closed',
           })),
         })
         return { ok: true }
-      },
+      } catch (caught) {
+        return caughtFailure(caught)
+      }
+    },
 
-      closePeriod: (id) => {
-        if (!get().periods.some((p) => p.id === id)) {
-          return { ok: false, error: 'notFound' }
-        }
+    closePeriod: async (id) => {
+      const token = getSessionToken()
+      if (!token) return { ok: false, error: 'unauthorized' }
+
+      try {
+        const result = await rpcApi.closePeriod(token, id)
+        if (!result.ok) return fail(result.error)
+
         set({
-          periods: get().periods.map((p) =>
-            p.id === id ? { ...p, status: 'closed' } : p,
+          periods: get().periods.map((period) =>
+            period.id === id ? { ...period, status: 'closed' } : period,
           ),
         })
         return { ok: true }
-      },
+      } catch (caught) {
+        return caughtFailure(caught)
+      }
+    },
 
-      duplicatePeriod: (id) => {
-        const source = get().periods.find((p) => p.id === id)
-        if (!source) return { ok: false, error: 'notFound' }
-        const now = new Date().toISOString()
-        const period: EvaluationPeriod = {
-          id: uid(),
-          name: `${source.name} (Copy)`,
-          status: 'closed',
-          published: false,
-          createdAt: now,
+    duplicatePeriod: async (id) => {
+      const token = getSessionToken()
+      if (!token) return { ok: false, error: 'unauthorized' }
+
+      try {
+        const result = await rpcApi.duplicatePeriod(token, id)
+        if (!result.ok) return fail(result.error)
+
+        const refreshed = await refreshData()
+        if (!refreshed) {
+          set({ periods: [...get().periods, result.data] })
         }
-        const copies = get()
-          .tasks.filter((t) => t.periodId === id)
-          .map((task) => ({
-            ...task,
-            id: uid(),
-            periodId: period.id,
-            fields: task.fields.map((field) => ({ ...field })),
-            createdAt: now,
-          }))
-        set({
-          periods: [...get().periods, period],
-          tasks: [...get().tasks, ...copies],
-        })
-        return { ok: true, data: period }
-      },
+        return { ok: true, data: result.data }
+      } catch (caught) {
+        return caughtFailure(caught)
+      }
+    },
 
-      publishLevel: ({ periodId, levelId, sources, publishedBy }) => {
-        const period = get().periods.find((p) => p.id === periodId)
-        if (!period) return { ok: false, error: 'notFound' }
-        if (!get().levels.some((level) => level.id === levelId)) {
-          return { ok: false, error: 'notFound' }
-        }
+    publishLevel: async ({ periodId, levelId, sources }) => {
+      const token = getSessionToken()
+      if (!token) return { ok: false, error: 'unauthorized' }
 
-        const students = get().students.filter(
-          (student) =>
-            student.levelId === levelId && student.status === 'active',
-        )
-        if (students.length === 0) {
-          return { ok: false, error: 'noStudents' }
-        }
+      const normalizedSources: Record<string, string> = {}
+      for (const [studentId, evaluatorId] of Object.entries(sources)) {
+        if (evaluatorId) normalizedSources[studentId] = evaluatorId
+      }
 
-        const tasks = get().tasks
-        const evaluations = get().evaluations
-        const entries: PublishedStudentResult[] = students.map((student) => {
-          const candidates = evaluations.filter(
-            (record) =>
-              record.studentId === student.id &&
-              record.periodId === periodId,
-          )
-
-          let record = sources[student.id]
-            ? candidates.find(
-                (candidate) => candidate.evaluatorId === sources[student.id],
-              )
-            : undefined
-
-          if (!record) {
-            let bestRank = -1
-            for (const candidate of candidates) {
-              const progress = getEvaluationProgress(
-                candidate,
-                getApplicableTasks(tasks, candidate.levelId, periodId),
-              )
-              const rank =
-                (progress.completed ? 100000 : 0) + progress.score
-              if (rank > bestRank) {
-                bestRank = rank
-                record = candidate
-              }
-            }
-          }
-
-          const applicable = getApplicableTasks(
-            tasks,
-            record?.levelId ?? student.levelId,
-            periodId,
-          )
-          const progress = getEvaluationProgress(record, applicable)
-
-          return {
-            studentId: student.id,
-            levelId,
-            overallScore: progress.score,
-            maxScore: progress.maxScore,
-            completed: progress.completed,
-            tasks: progress.tasks.map(({ task, progress: taskProgress }) => ({
-              taskId: task.id,
-              name: task.name,
-              score: taskProgress.score,
-              maxScore: taskProgress.maxScore,
-              completed: taskProgress.complete,
-            })),
-          }
-        })
-
-        const publication: LevelPublication = {
-          id: uid(),
+      try {
+        await flushScoreWrites()
+        const result = await rpcApi.publishLevel(
+          token,
           periodId,
           levelId,
-          publishedAt: new Date().toISOString(),
-          publishedBy,
-          entries,
-        }
+          normalizedSources,
+        )
+        if (!result.ok) return fail(result.error)
 
         set({
           publications: [
             ...get().publications.filter(
-              (entry) =>
+              (publication) =>
                 !(
-                  entry.periodId === periodId &&
-                  entry.levelId === levelId
+                  publication.periodId === periodId &&
+                  publication.levelId === levelId
                 ),
             ),
-            publication,
+            result.data,
           ],
-          periods: get().periods.map((entry) =>
-            entry.id === periodId ? { ...entry, published: true } : entry,
+          periods: get().periods.map((period) =>
+            period.id === periodId
+              ? { ...period, published: true }
+              : period,
           ),
         })
-        return { ok: true, data: publication }
-      },
+        return { ok: true, data: result.data }
+      } catch (caught) {
+        return caughtFailure(caught)
+      }
+    },
 
-      unpublishLevel: (periodId, levelId) => {
-        if (!get().periods.some((p) => p.id === periodId)) {
-          return { ok: false, error: 'notFound' }
-        }
-        const exists = get().publications.some(
-          (entry) =>
-            entry.periodId === periodId && entry.levelId === levelId,
-        )
-        if (!exists) return { ok: false, error: 'notFound' }
+    unpublishLevel: async (periodId, levelId) => {
+      const token = getSessionToken()
+      if (!token) return { ok: false, error: 'unauthorized' }
+
+      try {
+        const result = await rpcApi.unpublishLevel(token, periodId, levelId)
+        if (!result.ok) return fail(result.error)
 
         const publications = get().publications.filter(
-          (entry) =>
-            !(entry.periodId === periodId && entry.levelId === levelId),
+          (publication) =>
+            !(
+              publication.periodId === periodId &&
+              publication.levelId === levelId
+            ),
         )
         const stillPublished = publications.some(
-          (entry) => entry.periodId === periodId,
+          (publication) => publication.periodId === periodId,
         )
+
         set({
           publications,
-          periods: get().periods.map((entry) =>
-            entry.id === periodId
-              ? { ...entry, published: stillPublished }
-              : entry,
+          periods: get().periods.map((period) =>
+            period.id === periodId
+              ? { ...period, published: stillPublished }
+              : period,
           ),
         })
         return { ok: true }
-      },
+      } catch (caught) {
+        return caughtFailure(caught)
+      }
+    },
 
-      saveScore: (input, options) => {
-        const student = get().students.find((s) => s.id === input.studentId)
-        if (!student) return { ok: false, error: 'notFound' }
-        const period = get().periods.find((p) => p.id === input.periodId)
-        if (!period) return { ok: false, error: 'notFound' }
-        if (period.status === 'closed' && !options?.allowClosed) {
-          return { ok: false, error: 'periodClosed' }
+    saveScore: async (input, options) => {
+      const student = get().students.find(
+        (entry) => entry.id === input.studentId,
+      )
+      if (!student) return { ok: false, error: 'notFound' }
+
+      const period = get().periods.find(
+        (entry) => entry.id === input.periodId,
+      )
+      if (!period) return { ok: false, error: 'notFound' }
+      if (period.status === 'closed' && !options?.allowClosed) {
+        return { ok: false, error: 'periodClosed' }
+      }
+
+      const task = get().tasks.find((entry) => entry.id === input.taskId)
+      if (!task) return { ok: false, error: 'notFound' }
+      if (task.periodId !== input.periodId) {
+        return { ok: false, error: 'invalidTask' }
+      }
+
+      const field = task.fields.find(
+        (entry) => entry.fieldId === input.fieldId,
+      )
+      if (!field) return { ok: false, error: 'invalidTask' }
+      if (input.value !== null) {
+        if (
+          !Number.isInteger(input.value) ||
+          input.value < 0 ||
+          input.value > field.maxScore
+        ) {
+          return { ok: false, error: 'invalidScore' }
         }
-        const task = get().tasks.find((t) => t.id === input.taskId)
-        if (!task) return { ok: false, error: 'notFound' }
-        if (task.periodId !== input.periodId) {
-          return { ok: false, error: 'invalidTask' }
-        }
-        const field = task.fields.find((f) => f.fieldId === input.fieldId)
-        if (!field) return { ok: false, error: 'invalidTask' }
-        if (input.value !== null) {
-          if (
-            !Number.isInteger(input.value) ||
-            input.value < 0 ||
-            input.value > field.maxScore
-          ) {
-            return { ok: false, error: 'invalidScore' }
-          }
-        }
+      }
 
-        const evaluations = get().evaluations
-        const existing = evaluations.find(
-          (record) =>
-            record.evaluatorId === input.evaluatorId &&
-            record.studentId === input.studentId &&
-            record.periodId === input.periodId,
-        )
-        const updatedAt = new Date().toISOString()
+      const token = getSessionToken()
+      if (!token) return { ok: false, error: 'unauthorized' }
 
-        if (!existing && input.value === null) return { ok: true }
-
-        if (existing) {
-          const taskScores = {
-            ...(existing.scores[input.taskId] ?? {}),
-            [input.fieldId]: input.value,
-          }
-          set({
-            evaluations: evaluations.map((record) =>
-              record.id === existing.id
-                ? {
-                    ...record,
-                    scores: { ...record.scores, [input.taskId]: taskScores },
-                    updatedAt,
-                  }
-                : record,
-            ),
-          })
-        } else {
-          const record: EvaluationRecord = {
-            id: uid(),
-            evaluatorId: input.evaluatorId,
-            studentId: input.studentId,
-            periodId: input.periodId,
-            levelId: student.levelId,
-            scores: {
-              [input.taskId]: { [input.fieldId]: input.value },
-            },
-            submitted: false,
-            updatedAt,
-          }
-          set({ evaluations: [...evaluations, record] })
-        }
-
-        return { ok: true }
-      },
-
-      submitEvaluation: (evaluatorId, studentId, periodId, options) => {
-        const student = get().students.find((s) => s.id === studentId)
-        if (!student) return { ok: false, error: 'notFound' }
-        const period = get().periods.find((p) => p.id === periodId)
-        if (!period) return { ok: false, error: 'notFound' }
-        if (period.status === 'closed' && !options?.allowClosed) {
-          return { ok: false, error: 'periodClosed' }
-        }
-        const record = get().evaluations.find(
-          (entry) =>
-            entry.evaluatorId === evaluatorId &&
-            entry.studentId === studentId &&
-            entry.periodId === periodId,
-        )
-        if (!record) return { ok: false, error: 'incompleteEvaluation' }
-
-        const applicable = getApplicableTasks(
-          get().tasks,
-          record.levelId,
-          periodId,
-        )
-        const allComplete =
-          applicable.length > 0 &&
-          applicable.every((task) =>
-            task.fields.every(
-              (field) =>
-                typeof record.scores[task.id]?.[field.fieldId] === 'number',
-            ),
+      const epoch = dataEpoch
+      return enqueueScoreWrite<Result>(scoreWriteKey(input), async () => {
+        try {
+          const result = await rpcApi.saveScore(
+            token,
+            input,
+            options?.allowClosed ?? false,
           )
-        if (!allComplete) {
-          return { ok: false, error: 'incompleteEvaluation' }
+          if (!result.ok) return fail(result.error)
+          if (epoch !== dataEpoch) return { ok: true }
+
+          const evaluations = get().evaluations
+          const existing = evaluations.find(
+            (record) =>
+              record.evaluatorId === input.evaluatorId &&
+              record.studentId === input.studentId &&
+              record.periodId === input.periodId,
+          )
+          const updatedAt = new Date().toISOString()
+
+          if (!existing && input.value === null) return { ok: true }
+
+          if (existing) {
+            const taskScores = {
+              ...(existing.scores[input.taskId] ?? {}),
+              [input.fieldId]: input.value,
+            }
+            set({
+              evaluations: evaluations.map((record) =>
+                record.id === existing.id
+                  ? {
+                      ...record,
+                      scores: {
+                        ...record.scores,
+                        [input.taskId]: taskScores,
+                      },
+                      updatedAt,
+                    }
+                  : record,
+              ),
+            })
+          } else {
+            const record: EvaluationRecord = {
+              id: uid(),
+              evaluatorId: input.evaluatorId,
+              studentId: input.studentId,
+              periodId: input.periodId,
+              levelId: student.levelId,
+              scores: {
+                [input.taskId]: { [input.fieldId]: input.value },
+              },
+              submitted: false,
+              updatedAt,
+            }
+            set({ evaluations: [...evaluations, record] })
+          }
+
+          return { ok: true }
+        } catch (caught) {
+          return caughtFailure(caught)
         }
+      })
+    },
+
+    submitEvaluation: async (
+      evaluatorId,
+      studentId,
+      periodId,
+      options,
+    ) => {
+      const token = getSessionToken()
+      if (!token) return { ok: false, error: 'unauthorized' }
+
+      try {
+        await flushScoreWrites()
+        const result = await rpcApi.submitEvaluation(
+          token,
+          evaluatorId,
+          studentId,
+          periodId,
+          options?.allowClosed ?? false,
+        )
+        if (!result.ok) return fail(result.error)
 
         set({
-          evaluations: get().evaluations.map((entry) =>
-            entry.id === record.id
-              ? { ...entry, submitted: true, updatedAt: new Date().toISOString() }
-              : entry,
+          evaluations: get().evaluations.map((record) =>
+            record.evaluatorId === evaluatorId &&
+            record.studentId === studentId &&
+            record.periodId === periodId
+              ? {
+                  ...record,
+                  submitted: true,
+                  updatedAt: new Date().toISOString(),
+                }
+              : record,
           ),
         })
         return { ok: true }
-      },
-
-      resetData: () => set({ ...initialData }),
-    }),
-    {
-      name: 'sep.data',
-      version: 4,
-      migrate: (persistedState, version) => {
-        const state = persistedState as DataState & {
-          periods?: Array<EvaluationPeriod & { isActive?: boolean }>
-          publications?: LevelPublication[]
-        }
-        let evaluations = state.evaluations ?? SEED_EVALUATIONS
-        if (version < 2 && evaluations.length === 0) {
-          evaluations = SEED_EVALUATIONS
-        }
-        let periods = state.periods ?? SEED_PERIODS
-        if (version < 3 && Array.isArray(periods)) {
-          let normalized = periods.map((period) => ({
-            id: period.id,
-            name: period.name,
-            startDate: period.startDate,
-            endDate: period.endDate,
-            status:
-              period.status ??
-              ((period as { isActive?: boolean }).isActive
-                ? ('active' as const)
-                : ('closed' as const)),
-            published: period.published ?? false,
-            createdAt: period.createdAt,
-          }))
-          const firstActive = normalized.findIndex(
-            (period) => period.status === 'active',
-          )
-          if (firstActive !== -1) {
-            normalized = normalized.map((period, index) => ({
-              ...period,
-              status: index === firstActive ? 'active' : 'closed',
-            }))
-          }
-          periods = normalized
-        }
-        const publications = state.publications ?? []
-        return { ...state, evaluations, periods, publications } as DataState
-      },
-      partialize: (state) => ({
-        levels: state.levels,
-        students: state.students,
-        evaluators: state.evaluators,
-        assignments: state.assignments,
-        evaluations: state.evaluations,
-        fields: state.fields,
-        tasks: state.tasks,
-        periods: state.periods,
-        publications: state.publications,
-      }),
+      } catch (caught) {
+        return caughtFailure(caught)
+      }
     },
-  ),
-)
+
+    resetData: () => {
+      dataEpoch += 1
+      scoreWriteQueues.clear()
+      pendingScoreWrites.clear()
+      set({ ...createEmptyData() })
+    },
+  }
+})
 
 function validatePeriodInput(input: PeriodInput): Result {
   if (!input.name.trim()) {

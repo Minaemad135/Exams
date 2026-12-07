@@ -1,6 +1,6 @@
 import type { EvaluatorAssignment, Role, Student } from '@/types'
 
-/** Role capabilities. Replace with backend-enforced checks later. */
+/** Role capabilities mirrored in the UI; the RPC layer is authoritative. */
 export const can = {
   manageStudents: (role: Role) => role === 'admin',
   manageEvaluators: (role: Role) => role === 'admin',

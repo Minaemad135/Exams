@@ -56,6 +56,7 @@
     "invalidCredentials": "اسم المستخدم أو كلمة المرور غير صحيحة.",
     "inactiveAccount": "هذا الحساب غير نشط. تواصل مع المدير.",
     "notFound": "لم يتم العثور على حساب طالب مطابق.",
+    "loadFailed": "تعذّر الاتصال بالخادم. حاول مرة أخرى.",
     "staffTitle": "دخول الإدارة والخدام",
     "staffSubtitle": "دخول الإدارة والخدام إلى بوابة التقييم.",
     "studentTitle": "دخول الطالب",
@@ -64,7 +65,25 @@
     "studentLogin": "دخول الطالب",
     "studentCode": "رقم الطالب أو اسم المستخدم",
     "studentCodePlaceholder": "مثال: S1001 أو ahmed",
-    "brandBody": "مساحة عمل مخصصة للإدارة والخدام والطلاب."
+    "brandBody": "مساحة عمل مخصصة للإدارة والخدام والطلاب.",
+    "firstTimeSetup": "الإعداد لأول مرة"
+  },
+  "setup": {
+    "title": "إعداد المدير",
+    "subtitle": "أنشئ كلمة المرور الأولى لحساب المدير.",
+    "loading": "جارٍ التحقق من حالة الإعداد…",
+    "notConfigured": "لم يتم إعداد Supabase بعد.",
+    "configHint": "أضف VITE_SUPABASE_URL و VITE_SUPABASE_ANON_KEY إلى ملف .env.local ثم أعد تشغيل خادم التطوير.",
+    "alreadyInitialized": "تم إعداد حساب المدير بالفعل.",
+    "success": "حساب المدير جاهز. يمكنك تسجيل الدخول الآن.",
+    "goToLogin": "الذهاب إلى دخول الإدارة والخدام",
+    "token": "رمز الإعداد",
+    "tokenPlaceholder": "الصق الرمز من محرر SQL",
+    "password": "كلمة المرور الجديدة",
+    "confirmPassword": "تأكيد كلمة المرور",
+    "submit": "إنشاء كلمة مرور المدير",
+    "submitting": "جارٍ الحفظ…",
+    "passwordMismatch": "كلمتا المرور غير متطابقتين."
   },
   "nav": {
     "dashboard": "لوحة التحكم",
@@ -162,7 +181,18 @@
     "username": "اسم المستخدم",
     "fullName": "الاسم الكامل",
     "display": "العرض",
-    "displayBody": "تُطبّق اللغة والمظهر فورًا وتُحفظ لحسابك."
+    "displayBody": "تُطبّق اللغة والمظهر فورًا وتُحفظ لحسابك.",
+    "password": "كلمة المرور",
+    "passwordBody": "غيّر كلمة المرور لحساب الكادر.",
+    "currentPassword": "كلمة المرور الحالية",
+    "newPassword": "كلمة المرور الجديدة",
+    "confirmNewPassword": "تأكيد كلمة المرور الجديدة",
+    "passwordHint": "استخدم 6 أحرف على الأقل.",
+    "updatePassword": "تحديث كلمة المرور",
+    "updatingPassword": "جارٍ التحديث...",
+    "passwordChanged": "تم تحديث كلمة المرور. تم تسجيل الخروج من الجلسات الأخرى.",
+    "passwordMismatch": "كلمتا المرور الجديدتان غير متطابقتين.",
+    "currentPasswordIncorrect": "كلمة المرور الحالية غير صحيحة."
   },
   "students": {
     "add": "إضافة طالب",
@@ -365,6 +395,11 @@
   },
   "errors": {
     "required": "هذا الحقل مطلوب.",
+    "unknown": "حدث خطأ ما. حاول مرة أخرى.",
+    "forbidden": "ليس لديك صلاحية لتنفيذ هذا الإجراء.",
+    "unauthorized": "انتهت جلستك. يرجى تسجيل الدخول مرة أخرى.",
+    "invalidSetupToken": "رمز الإعداد غير صالح أو منتهي الصلاحية.",
+    "alreadyInitialized": "تم إعداد حساب المدير بالفعل.",
     "duplicateStudentId": "رقم الطالب مستخدم بالفعل.",
     "duplicateUsername": "اسم المستخدم مستخدم بالفعل.",
     "duplicateLevel": "يوجد مستوى بهذا الاسم.",

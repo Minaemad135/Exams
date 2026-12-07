@@ -56,6 +56,7 @@
     "invalidCredentials": "Invalid username or password.",
     "inactiveAccount": "This account is inactive. Contact an administrator.",
     "notFound": "No matching student account was found.",
+    "loadFailed": "Could not connect to the server. Please try again.",
     "staffTitle": "Staff sign in",
     "staffSubtitle": "Admin and teacher access to the evaluation portal.",
     "studentTitle": "Student sign in",
@@ -64,7 +65,25 @@
     "studentLogin": "Student login",
     "studentCode": "Student code or username",
     "studentCodePlaceholder": "e.g. S1001 or ahmed",
-    "brandBody": "A focused workspace for administrators, teachers and students."
+    "brandBody": "A focused workspace for administrators, teachers and students.",
+    "firstTimeSetup": "First-time setup"
+  },
+  "setup": {
+    "title": "Administrator setup",
+    "subtitle": "Create the first administrator password.",
+    "loading": "Checking setup status…",
+    "notConfigured": "Supabase is not configured yet.",
+    "configHint": "Add VITE_SUPABASE_URL and VITE_SUPABASE_ANON_KEY to .env.local, then restart the dev server.",
+    "alreadyInitialized": "The administrator account is already set up.",
+    "success": "The administrator account is ready. You can sign in now.",
+    "goToLogin": "Go to staff login",
+    "token": "Setup token",
+    "tokenPlaceholder": "Paste the token from the SQL Editor",
+    "password": "New password",
+    "confirmPassword": "Confirm password",
+    "submit": "Create administrator password",
+    "submitting": "Saving…",
+    "passwordMismatch": "Passwords do not match."
   },
   "nav": {
     "dashboard": "Dashboard",
@@ -162,7 +181,18 @@
     "username": "Username",
     "fullName": "Full name",
     "display": "Display",
-    "displayBody": "Language and theme apply immediately and are remembered for your account."
+    "displayBody": "Language and theme apply immediately and are remembered for your account.",
+    "password": "Password",
+    "passwordBody": "Change the password for your staff account.",
+    "currentPassword": "Current password",
+    "newPassword": "New password",
+    "confirmNewPassword": "Confirm new password",
+    "passwordHint": "Use at least 6 characters.",
+    "updatePassword": "Update password",
+    "updatingPassword": "Updating...",
+    "passwordChanged": "Password updated. Other sessions have been signed out.",
+    "passwordMismatch": "New passwords do not match.",
+    "currentPasswordIncorrect": "Current password is incorrect."
   },
   "students": {
     "add": "Add student",
@@ -365,6 +395,11 @@
   },
   "errors": {
     "required": "This field is required.",
+    "unknown": "Something went wrong. Please try again.",
+    "forbidden": "You do not have permission to perform this action.",
+    "unauthorized": "Your session has expired. Please sign in again.",
+    "invalidSetupToken": "The setup token is invalid or has expired.",
+    "alreadyInitialized": "The administrator account has already been set up.",
     "duplicateStudentId": "This Student ID is already in use.",
     "duplicateUsername": "This username is already in use.",
     "duplicateLevel": "A level with this name already exists.",

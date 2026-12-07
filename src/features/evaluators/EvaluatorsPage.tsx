@@ -13,9 +13,9 @@ import {
   UserX,
 } from 'lucide-react'
 import type { AccountStatus, Evaluator } from '@/types'
-import { ADMIN_ACCOUNT } from '@/data/seed'
 import { useDataStore } from '@/store/dataStore'
 import { getAccessibleStudents } from '@/lib/permissions'
+import { RESERVED_USERNAME } from '@/lib/students'
 import { PageHeader } from '@/components/ui/PageHeader'
 import { Button } from '@/components/ui/Button'
 import { Input } from '@/components/ui/Input'
@@ -80,9 +80,20 @@ export function EvaluatorsPage() {
     setFormOpen(true)
   }
 
-  const handleDelete = () => {
+  const handleDelete = async () => {
     if (!deleteTarget) return
-    const result = deleteEvaluator(deleteTarget.id)
+    const result = await deleteEvaluator(deleteTarget.id)
+    if (!result.ok) {
+      setNotice({ tone: 'danger', message: `errors.${result.error}` })
+    }
+  }
+
+  const handleStatus = async (evaluator: Evaluator) => {
+    setNotice(null)
+    const result = await setEvaluatorStatus(
+      evaluator.id,
+      evaluator.status === 'active' ? 'inactive' : 'active',
+    )
     if (!result.ok) {
       setNotice({ tone: 'danger', message: `errors.${result.error}` })
     }
@@ -91,7 +102,7 @@ export function EvaluatorsPage() {
   const validateImport = useCallback(
     (rows: Record<string, string>[]): ImportValidationRow[] => {
       const seenUsernames = new Set([
-        ADMIN_ACCOUNT.username.toLowerCase(),
+        RESERVED_USERNAME,
         ...evaluators.map((e) => e.username.toLowerCase()),
       ])
       return rows.map((row) => {
@@ -297,14 +308,7 @@ export function EvaluatorsPage() {
                       </button>
                       <button
                         type="button"
-                        onClick={() =>
-                          setEvaluatorStatus(
-                            evaluator.id,
-                            evaluator.status === 'active'
-                              ? 'inactive'
-                              : 'active',
-                          )
-                        }
+                        onClick={() => handleStatus(evaluator)}
                         aria-label={t(
                           evaluator.status === 'active'
                             ? 'common.inactive'

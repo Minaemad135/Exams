@@ -5,6 +5,7 @@ import {
   CalendarRange,
   CheckCircle2,
   Copy,
+  Loader2,
   Lock,
   Pencil,
   Play,
@@ -42,6 +43,7 @@ export function PeriodsPage() {
   const [startDate, setStartDate] = useState('')
   const [endDate, setEndDate] = useState('')
   const [error, setError] = useState<string | null>(null)
+  const [busy, setBusy] = useState(false)
   const [deleteTarget, setDeleteTarget] = useState<EvaluationPeriod | null>(
     null,
   )
@@ -53,6 +55,7 @@ export function PeriodsPage() {
     setStartDate(editing?.startDate ?? '')
     setEndDate(editing?.endDate ?? '')
     setError(null)
+    setBusy(false)
   }, [formOpen, editing])
 
   const hasActive = periods.some((period) => period.status === 'active')
@@ -79,25 +82,32 @@ export function PeriodsPage() {
     setFormOpen(true)
   }
 
-  const handleSubmit = (event: FormEvent) => {
+  const handleSubmit = async (event: FormEvent) => {
     event.preventDefault()
-    const input = { name, startDate, endDate }
-    const result = editing
-      ? updatePeriod(editing.id, input)
-      : addPeriod(input)
-    if (result.ok) {
-      setFormOpen(false)
-      setNotice({
-        tone: 'success',
-        message: editing ? 'periods.updateSuccess' : 'periods.createSuccess',
-      })
-    } else {
-      setError(`errors.${result.error}`)
+    if (busy) return
+    setError(null)
+    setBusy(true)
+    try {
+      const input = { name, startDate, endDate }
+      const result = editing
+        ? await updatePeriod(editing.id, input)
+        : await addPeriod(input)
+      if (result.ok) {
+        setFormOpen(false)
+        setNotice({
+          tone: 'success',
+          message: editing ? 'periods.updateSuccess' : 'periods.createSuccess',
+        })
+      } else {
+        setError(`errors.${result.error}`)
+      }
+    } finally {
+      setBusy(false)
     }
   }
 
-  const handleActivate = (period: EvaluationPeriod) => {
-    const result = activatePeriod(period.id)
+  const handleActivate = async (period: EvaluationPeriod) => {
+    const result = await activatePeriod(period.id)
     setNotice(
       result.ok
         ? { tone: 'success', message: 'periods.activateSuccess' }
@@ -105,8 +115,8 @@ export function PeriodsPage() {
     )
   }
 
-  const handleClose = (period: EvaluationPeriod) => {
-    const result = closePeriod(period.id)
+  const handleClose = async (period: EvaluationPeriod) => {
+    const result = await closePeriod(period.id)
     setNotice(
       result.ok
         ? { tone: 'success', message: 'periods.closeSuccess' }
@@ -114,8 +124,8 @@ export function PeriodsPage() {
     )
   }
 
-  const handleDuplicate = (period: EvaluationPeriod) => {
-    const result = duplicatePeriod(period.id)
+  const handleDuplicate = async (period: EvaluationPeriod) => {
+    const result = await duplicatePeriod(period.id)
     setNotice(
       result.ok
         ? { tone: 'success', message: 'periods.duplicateSuccess' }
@@ -123,9 +133,9 @@ export function PeriodsPage() {
     )
   }
 
-  const handleDelete = () => {
+  const handleDelete = async () => {
     if (!deleteTarget) return
-    const result = deletePeriod(deleteTarget.id)
+    const result = await deletePeriod(deleteTarget.id)
     setNotice(
       result.ok
         ? { tone: 'success', message: 'periods.deleteSuccess' }
@@ -297,7 +307,8 @@ export function PeriodsPage() {
             <Button variant="outline" onClick={() => setFormOpen(false)}>
               {t('common.cancel')}
             </Button>
-            <Button type="submit" form="period-form">
+            <Button type="submit" form="period-form" disabled={busy}>
+              {busy && <Loader2 className="h-4 w-4 animate-spin" />}
               {t('common.save')}
             </Button>
           </>

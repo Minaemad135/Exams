@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react'
 import type { FormEvent } from 'react'
 import { useTranslation } from 'react-i18next'
-import { Wand2 } from 'lucide-react'
+import { Loader2, Wand2 } from 'lucide-react'
 import type { AccountStatus, Student } from '@/types'
 import { useDataStore } from '@/store/dataStore'
 import { generateUsername } from '@/lib/students'
@@ -34,6 +34,7 @@ export function StudentFormModal({
   const [levelId, setLevelId] = useState('')
   const [status, setStatus] = useState<AccountStatus>('active')
   const [error, setError] = useState<string | null>(null)
+  const [busy, setBusy] = useState(false)
 
   useEffect(() => {
     if (!open) return
@@ -43,19 +44,26 @@ export function StudentFormModal({
     setLevelId(student?.levelId ?? levels[0]?.id ?? '')
     setStatus(student?.status ?? 'active')
     setError(null)
+    setBusy(false)
   }, [open, student, levels])
 
-  const handleSubmit = (event: FormEvent) => {
+  const handleSubmit = async (event: FormEvent) => {
     event.preventDefault()
+    if (busy) return
     setError(null)
-    const input = { fullName, studentId, username, levelId, status }
-    const result = student
-      ? updateStudent(student.id, input)
-      : addStudent(input)
-    if (result.ok) {
-      onClose()
-    } else {
-      setError(`errors.${result.error}`)
+    setBusy(true)
+    try {
+      const input = { fullName, studentId, username, levelId, status }
+      const result = student
+        ? await updateStudent(student.id, input)
+        : await addStudent(input)
+      if (result.ok) {
+        onClose()
+      } else {
+        setError(`errors.${result.error}`)
+      }
+    } finally {
+      setBusy(false)
     }
   }
 
@@ -76,7 +84,8 @@ export function StudentFormModal({
           <Button variant="outline" onClick={onClose}>
             {t('common.cancel')}
           </Button>
-          <Button type="submit" form="student-form">
+          <Button type="submit" form="student-form" disabled={busy}>
+            {busy && <Loader2 className="h-4 w-4 animate-spin" />}
             {t('common.save')}
           </Button>
         </>

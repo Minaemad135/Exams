@@ -1,3 +1,4 @@
+import { useEffect, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { useNavigate } from 'react-router-dom'
 import { LogIn } from 'lucide-react'
@@ -35,6 +36,11 @@ export function StudentProfileModal({
   const evaluations = useDataStore((s) => s.evaluations)
   const tasks = useDataStore((s) => s.tasks)
   const periods = useDataStore((s) => s.periods)
+  const [loginError, setLoginError] = useState<string | null>(null)
+
+  useEffect(() => {
+    setLoginError(null)
+  }, [student?.id])
 
   if (!student) return null
 
@@ -49,11 +55,14 @@ export function StudentProfileModal({
     .sort((a, b) => (a.updatedAt < b.updatedAt ? 1 : -1))
     .slice(0, 4)
 
-  const handleLoginAsStudent = () => {
-    const result = loginAsStudent(student.id)
+  const handleLoginAsStudent = async () => {
+    setLoginError(null)
+    const result = await loginAsStudent(student.id)
     if (result.ok) {
       onClose()
       navigate('/student/dashboard', { replace: true })
+    } else {
+      setLoginError(`login.${result.error}`)
     }
   }
 
@@ -87,6 +96,11 @@ export function StudentProfileModal({
       }
     >
       <div className="space-y-5">
+        {loginError && (
+          <p className="rounded-xl border border-danger/30 bg-danger/10 px-3 py-2 text-sm text-danger">
+            {t(loginError)}
+          </p>
+        )}
         <div className="flex items-center gap-4">
           <span className="grid h-14 w-14 place-items-center rounded-2xl bg-primary/10 text-lg font-semibold text-primary">
             {student.fullName.slice(0, 2)}

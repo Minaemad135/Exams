@@ -144,10 +144,10 @@ export function PublishResultsPage() {
     (entry) => entry.periodId === periodId && entry.levelId === levelId,
   )
 
-  const handlePublish = () => {
+  const handlePublish = async () => {
     if (!user) return
     const wasPublished = Boolean(publication)
-    const result = publishLevel({
+    const result = await publishLevel({
       periodId,
       levelId,
       sources,
@@ -165,8 +165,8 @@ export function PublishResultsPage() {
     )
   }
 
-  const handleUnpublish = () => {
-    const result = unpublishLevel(periodId, levelId)
+  const handleUnpublish = async () => {
+    const result = await unpublishLevel(periodId, levelId)
     setNotice(
       result.ok
         ? { tone: 'success', message: 'publish.unpublishSuccess' }

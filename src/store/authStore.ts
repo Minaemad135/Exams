@@ -1,22 +1,58 @@
 import { create } from 'zustand'
 import { persist } from 'zustand/middleware'
 import type { SessionUser } from '@/types'
-import { ADMIN_ACCOUNT } from '@/data/seed'
 import { useDataStore } from '@/store/dataStore'
-import { sha256 } from '@/lib/hash'
+import { rpcApi } from '@/lib/rpcApi'
+import { setSessionToken } from '@/lib/session'
+
+export type LoginError =
+  | 'invalidCredentials'
+  | 'inactiveAccount'
+  | 'notFound'
+  | 'loadFailed'
 
 export type LoginResult =
   | { ok: true; user: SessionUser }
-  | { ok: false; error: 'invalidCredentials' | 'inactiveAccount' | 'notFound' }
+  | { ok: false; error: LoginError }
+
+export type PasswordChangeError =
+  | 'required'
+  | 'passwordTooShort'
+  | 'invalidCredentials'
+  | 'unauthorized'
+  | 'loadFailed'
+
+export type PasswordChangeResult =
+  | { ok: true }
+  | { ok: false; error: PasswordChangeError }
 
 interface AuthState {
   user: SessionUser | null
   impersonator: SessionUser | null
+  token: string | null
+  impersonatorToken: string | null
+  initialized: boolean
+  initializing: boolean
+  initialize: () => Promise<void>
   loginStaff: (username: string, password: string) => Promise<LoginResult>
-  loginStudent: (identifier: string) => LoginResult
-  loginAsStudent: (studentId: string) => LoginResult
-  returnToAdmin: () => void
-  logout: () => void
+  loginStudent: (identifier: string) => Promise<LoginResult>
+  loginAsStudent: (studentId: string) => Promise<LoginResult>
+  changePassword: (
+    currentPassword: string,
+    newPassword: string,
+  ) => Promise<PasswordChangeResult>
+  returnToAdmin: () => Promise<void>
+  logout: () => Promise<void>
+}
+
+function mapLoginError(error: string): LoginError {
+  if (error === 'inactiveAccount' || error === 'notFound') return error
+  return 'invalidCredentials'
+}
+
+async function hydrateFor(token: string): Promise<void> {
+  const data = await rpcApi.loadData(token)
+  useDataStore.getState().hydrate(data)
 }
 
 export const useAuthStore = create<AuthState>()(
@@ -24,102 +60,258 @@ export const useAuthStore = create<AuthState>()(
     (set, get) => ({
       user: null,
       impersonator: null,
+      token: null,
+      impersonatorToken: null,
+      initialized: false,
+      initializing: false,
+
+      initialize: async () => {
+        if (get().initialized || get().initializing) return
+
+        set({ initializing: true })
+        const token = get().token
+
+        if (!token) {
+          setSessionToken(null)
+          useDataStore.getState().clear()
+          set({
+            user: null,
+            impersonator: null,
+            impersonatorToken: null,
+            initialized: true,
+            initializing: false,
+          })
+          return
+        }
+
+        setSessionToken(token)
+
+        try {
+          const me = await rpcApi.me(token)
+          if (!me.ok) throw new Error(me.error)
+
+          await hydrateFor(token)
+
+          const impersonating = me.user.role === 'student'
+          set({
+            user: me.user,
+            impersonator: impersonating ? get().impersonator : null,
+            impersonatorToken: impersonating
+              ? get().impersonatorToken
+              : null,
+            initialized: true,
+            initializing: false,
+          })
+        } catch {
+          setSessionToken(null)
+          useDataStore.getState().clear()
+          set({
+            user: null,
+            impersonator: null,
+            token: null,
+            impersonatorToken: null,
+            initialized: true,
+            initializing: false,
+          })
+        }
+      },
+
       loginStaff: async (username, password) => {
-        const hash = await sha256(password)
-        const uname = username.trim().toLowerCase()
-        if (!uname) return { ok: false, error: 'invalidCredentials' }
-
-        if (uname === ADMIN_ACCOUNT.username.toLowerCase()) {
-          if (hash !== ADMIN_ACCOUNT.passwordHash) {
-            return { ok: false, error: 'invalidCredentials' }
-          }
-          const user: SessionUser = {
-            id: ADMIN_ACCOUNT.id,
-            role: 'admin',
-            username: ADMIN_ACCOUNT.username,
-            fullName: ADMIN_ACCOUNT.fullName,
-          }
-          set({ user, impersonator: null })
-          return { ok: true, user }
+        let result: Awaited<ReturnType<typeof rpcApi.loginStaff>> | null = null
+        try {
+          result = await rpcApi.loginStaff(username, password)
+        } catch {
+          return { ok: false, error: 'loadFailed' }
+        }
+        if (!result) return { ok: false, error: 'loadFailed' }
+        if (!result.ok) {
+          return { ok: false, error: mapLoginError(result.error) }
         }
 
-        const evaluator = useDataStore
-          .getState()
-          .evaluators.find((e) => e.username.toLowerCase() === uname)
-        if (!evaluator || evaluator.passwordHash !== hash) {
-          return { ok: false, error: 'invalidCredentials' }
+        setSessionToken(result.token)
+
+        try {
+          await hydrateFor(result.token)
+        } catch {
+          await rpcApi.logout(result.token).catch(() => undefined)
+          setSessionToken(null)
+          useDataStore.getState().clear()
+          return { ok: false, error: 'loadFailed' }
         }
-        if (evaluator.status !== 'active') {
-          return { ok: false, error: 'inactiveAccount' }
-        }
-        const user: SessionUser = {
-          id: evaluator.id,
-          role: 'evaluator',
-          username: evaluator.username,
-          fullName: evaluator.fullName,
-        }
-        set({ user, impersonator: null })
-        return { ok: true, user }
+
+        set({
+          user: result.user,
+          token: result.token,
+          impersonator: null,
+          impersonatorToken: null,
+          initialized: true,
+        })
+        return { ok: true, user: result.user }
       },
-      loginStudent: (identifier) => {
-        const value = identifier.trim().toLowerCase()
-        if (!value) return { ok: false, error: 'notFound' }
 
-        const student = useDataStore
-          .getState()
-          .students.find(
-            (s) =>
-              s.studentId.toLowerCase() === value ||
-              s.username.toLowerCase() === value,
-          )
-        if (!student) return { ok: false, error: 'notFound' }
-        if (student.status !== 'active') {
-          return { ok: false, error: 'inactiveAccount' }
+      loginStudent: async (identifier) => {
+        let result: Awaited<ReturnType<typeof rpcApi.loginStudent>> | null = null
+        try {
+          result = await rpcApi.loginStudent(identifier)
+        } catch {
+          return { ok: false, error: 'loadFailed' }
         }
-        const user: SessionUser = {
-          id: student.id,
-          role: 'student',
-          username: student.username,
-          fullName: student.fullName,
-          studentId: student.studentId,
-          levelId: student.levelId,
+        if (!result) return { ok: false, error: 'loadFailed' }
+        if (!result.ok) {
+          return { ok: false, error: mapLoginError(result.error) }
         }
-        set({ user, impersonator: null })
-        return { ok: true, user }
+
+        setSessionToken(result.token)
+
+        try {
+          await hydrateFor(result.token)
+        } catch {
+          await rpcApi.logout(result.token).catch(() => undefined)
+          setSessionToken(null)
+          useDataStore.getState().clear()
+          return { ok: false, error: 'loadFailed' }
+        }
+
+        set({
+          user: result.user,
+          token: result.token,
+          impersonator: null,
+          impersonatorToken: null,
+          initialized: true,
+        })
+        return { ok: true, user: result.user }
       },
-      loginAsStudent: (studentId) => {
+
+      loginAsStudent: async (studentId) => {
         const current = get().user
-        if (!current || current.role !== 'admin') {
+        const currentToken = get().token
+        if (!current || current.role !== 'admin' || !currentToken) {
           return { ok: false, error: 'invalidCredentials' }
         }
-        const student = useDataStore
-          .getState()
-          .students.find((entry) => entry.id === studentId)
-        if (!student) return { ok: false, error: 'notFound' }
 
-        const user: SessionUser = {
-          id: student.id,
-          role: 'student',
-          username: student.username,
-          fullName: student.fullName,
-          studentId: student.studentId,
-          levelId: student.levelId,
+        let result: Awaited<
+          ReturnType<typeof rpcApi.impersonateStudent>
+        > | null = null
+        try {
+          result = await rpcApi.impersonateStudent(currentToken, studentId)
+        } catch {
+          return { ok: false, error: 'loadFailed' }
         }
-        set({ impersonator: current, user })
-        return { ok: true, user }
+        if (!result) return { ok: false, error: 'loadFailed' }
+        if (!result.ok) {
+          return {
+            ok: false,
+            error:
+              result.error === 'notFound' ? 'notFound' : 'invalidCredentials',
+          }
+        }
+
+        setSessionToken(result.token)
+
+        try {
+          await hydrateFor(result.token)
+        } catch {
+          await rpcApi.endImpersonation(result.token).catch(() => undefined)
+          setSessionToken(currentToken)
+          return { ok: false, error: 'loadFailed' }
+        }
+
+        set({
+          user: result.user,
+          token: result.token,
+          impersonator: current,
+          impersonatorToken: currentToken,
+        })
+        return { ok: true, user: result.user }
       },
-      returnToAdmin: () => {
-        const impersonator = get().impersonator
-        if (!impersonator) return
-        set({ user: impersonator, impersonator: null })
+
+      changePassword: async (currentPassword, newPassword) => {
+        const token = get().token
+        if (!token) return { ok: false, error: 'unauthorized' }
+        if (!currentPassword) return { ok: false, error: 'required' }
+        if (!newPassword) return { ok: false, error: 'required' }
+        if (newPassword.length < 6) {
+          return { ok: false, error: 'passwordTooShort' }
+        }
+
+        try {
+          const result = await rpcApi.changePassword(
+            token,
+            currentPassword,
+            newPassword,
+          )
+          if (result.ok) return { ok: true }
+          if (
+            result.error === 'required' ||
+            result.error === 'passwordTooShort' ||
+            result.error === 'invalidCredentials'
+          ) {
+            return { ok: false, error: result.error }
+          }
+          return { ok: false, error: 'loadFailed' }
+        } catch (caught) {
+          const message = caught instanceof Error ? caught.message : ''
+          if (message.includes('unauthorized')) {
+            return { ok: false, error: 'unauthorized' }
+          }
+          return { ok: false, error: 'loadFailed' }
+        }
       },
-      logout: () => set({ user: null, impersonator: null }),
+
+      returnToAdmin: async () => {
+        const { impersonator, impersonatorToken, token } = get()
+        if (!impersonator || !impersonatorToken) return
+
+        if (token) {
+          await rpcApi.endImpersonation(token).catch(() => undefined)
+        }
+
+        setSessionToken(impersonatorToken)
+
+        try {
+          await hydrateFor(impersonatorToken)
+        } catch {
+          useDataStore.getState().clear()
+        }
+
+        set({
+          user: impersonator,
+          token: impersonatorToken,
+          impersonator: null,
+          impersonatorToken: null,
+        })
+      },
+
+      logout: async () => {
+        const { token, impersonatorToken } = get()
+        const tokens = [token, impersonatorToken].filter(
+          (value): value is string => Boolean(value),
+        )
+
+        await Promise.all(
+          tokens.map((value) =>
+            rpcApi.logout(value).catch(() => undefined),
+          ),
+        )
+
+        setSessionToken(null)
+        useDataStore.getState().clear()
+        set({
+          user: null,
+          impersonator: null,
+          token: null,
+          impersonatorToken: null,
+          initialized: true,
+        })
+      },
     }),
     {
       name: 'sep.auth',
       partialize: (state) => ({
         user: state.user,
         impersonator: state.impersonator,
+        token: state.token,
+        impersonatorToken: state.impersonatorToken,
       }),
     },
   ),

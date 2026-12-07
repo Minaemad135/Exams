@@ -28,17 +28,13 @@ export function StudentPreviewPage() {
     ''
   const student = sorted.find((entry) => entry.id === studentId)
 
-  const handleLogin = () => {
+  const handleLogin = async () => {
     if (!student) return
-    const result = loginAsStudent(student.id)
+    const result = await loginAsStudent(student.id)
     if (result.ok) {
       navigate('/student/dashboard', { replace: true })
     } else {
-      setError(
-        result.error === 'notFound'
-          ? 'errors.notFound'
-          : 'login.invalidCredentials',
-      )
+      setError(`login.${result.error}`)
     }
   }
 

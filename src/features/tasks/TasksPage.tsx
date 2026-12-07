@@ -82,18 +82,18 @@ export function TasksPage() {
     setFormOpen(true)
   }
 
-  const toggleStatus = (task: Task) => {
+  const toggleStatus = async (task: Task) => {
     const next: AccountStatus =
       task.status === 'active' ? 'inactive' : 'active'
-    const result = setTaskStatus(task.id, next)
+    const result = await setTaskStatus(task.id, next)
     if (!result.ok) {
       setNotice({ tone: 'danger', message: `errors.${result.error}` })
     }
   }
 
-  const handleDelete = () => {
+  const handleDelete = async () => {
     if (!deleteTarget) return
-    const result = deleteTask(deleteTarget.id)
+    const result = await deleteTask(deleteTarget.id)
     if (!result.ok) {
       setNotice({ tone: 'danger', message: `errors.${result.error}` })
     }
@@ -197,7 +197,7 @@ export function TasksPage() {
   )
 
   const handleImport = useCallback(
-    (rows: Record<string, string>[]) => {
+    async (rows: Record<string, string>[]) => {
       const periodMap = new Map(
         periods.map((p) => [p.name.trim().toLowerCase(), p.id]),
       )
@@ -225,6 +225,7 @@ export function TasksPage() {
           .filter((id): id is string => Boolean(id))
 
         const taskFields: { fieldId: string; maxScore: number }[] = []
+        let fieldFailed = false
         for (const row of group) {
           const maxScore = Number(row.max)
           const existing = useDataStore
@@ -236,20 +237,28 @@ export function TasksPage() {
             )
           let fieldId = existing?.id
           if (!fieldId) {
-            const created = addField({
+            const created = await addField({
               name: row.field.trim(),
               defaultMaxScore: maxScore,
             })
             if (created.ok) fieldId = created.data.id
           }
-          if (!fieldId) continue
+          if (!fieldId) {
+            fieldFailed = true
+            break
+          }
           taskFields.push({ fieldId, maxScore })
+        }
+
+        if (fieldFailed) {
+          failed += 1
+          continue
         }
 
         const description =
           group.find((row) => row.description?.trim())?.description ?? ''
 
-        const result = addTask({
+        const result = await addTask({
           name: first.task,
           description,
           type: levelIds.length > 0 ? 'level' : 'common',

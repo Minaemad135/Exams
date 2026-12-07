@@ -13,8 +13,8 @@ export function AppLayout() {
   const impersonator = useAuthStore((s) => s.impersonator)
   const returnToAdmin = useAuthStore((s) => s.returnToAdmin)
 
-  const handleReturn = () => {
-    returnToAdmin()
+  const handleReturn = async () => {
+    await returnToAdmin()
     navigate('/admin/dashboard', { replace: true })
   }
 

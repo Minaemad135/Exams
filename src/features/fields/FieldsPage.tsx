@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react'
 import type { FormEvent } from 'react'
 import { useTranslation } from 'react-i18next'
-import { ListChecks, Pencil, Plus, Trash2 } from 'lucide-react'
+import { ListChecks, Loader2, Pencil, Plus, Trash2 } from 'lucide-react'
 import type { EvaluationField } from '@/types'
 import { useDataStore } from '@/store/dataStore'
 import { PageHeader } from '@/components/ui/PageHeader'
@@ -28,6 +28,7 @@ export function FieldsPage() {
   const [defaultMax, setDefaultMax] = useState('5')
   const [description, setDescription] = useState('')
   const [error, setError] = useState<string | null>(null)
+  const [busy, setBusy] = useState(false)
   const [deleteTarget, setDeleteTarget] = useState<EvaluationField | null>(null)
   const [notice, setNotice] = useState<string | null>(null)
 
@@ -37,6 +38,7 @@ export function FieldsPage() {
     setDefaultMax(String(editing?.defaultMaxScore ?? 5))
     setDescription(editing?.description ?? '')
     setError(null)
+    setBusy(false)
   }, [formOpen, editing])
 
   const usedIn = (fieldId: string) =>
@@ -51,26 +53,33 @@ export function FieldsPage() {
     setFormOpen(true)
   }
 
-  const handleSubmit = (event: FormEvent) => {
+  const handleSubmit = async (event: FormEvent) => {
     event.preventDefault()
-    const input = {
-      name,
-      defaultMaxScore: Number(defaultMax),
-      description,
-    }
-    const result = editing
-      ? updateField(editing.id, input)
-      : addField(input)
-    if (result.ok) {
-      setFormOpen(false)
-    } else {
-      setError(`errors.${result.error}`)
+    if (busy) return
+    setError(null)
+    setBusy(true)
+    try {
+      const input = {
+        name,
+        defaultMaxScore: Number(defaultMax),
+        description,
+      }
+      const result = editing
+        ? await updateField(editing.id, input)
+        : await addField(input)
+      if (result.ok) {
+        setFormOpen(false)
+      } else {
+        setError(`errors.${result.error}`)
+      }
+    } finally {
+      setBusy(false)
     }
   }
 
-  const handleDelete = () => {
+  const handleDelete = async () => {
     if (!deleteTarget) return
-    const result = deleteField(deleteTarget.id)
+    const result = await deleteField(deleteTarget.id)
     if (!result.ok) setNotice(`errors.${result.error}`)
   }
 
@@ -171,7 +180,8 @@ export function FieldsPage() {
             <Button variant="outline" onClick={() => setFormOpen(false)}>
               {t('common.cancel')}
             </Button>
-            <Button type="submit" form="field-form">
+            <Button type="submit" form="field-form" disabled={busy}>
+              {busy && <Loader2 className="h-4 w-4 animate-spin" />}
               {t('common.save')}
             </Button>
           </>

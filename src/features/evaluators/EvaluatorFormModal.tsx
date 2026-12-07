@@ -44,6 +44,7 @@ export function EvaluatorFormModal({
 
   const handleSubmit = async (event: FormEvent) => {
     event.preventDefault()
+    if (busy) return
     setError(null)
 
     if (!evaluator && password.length < 6) {
@@ -55,7 +56,7 @@ export function EvaluatorFormModal({
     try {
       const input = { fullName, username, status }
       const result = evaluator
-        ? updateEvaluator(evaluator.id, input)
+        ? await updateEvaluator(evaluator.id, input)
         : await addEvaluator(input, password)
       if (result.ok) {
         onClose()

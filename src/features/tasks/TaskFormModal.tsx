@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useState } from 'react'
 import type { FormEvent } from 'react'
 import { useTranslation } from 'react-i18next'
-import { Plus, Trash2 } from 'lucide-react'
+import { Loader2, Plus, Trash2 } from 'lucide-react'
 import type { AccountStatus, Task, TaskFieldConfig, TaskType } from '@/types'
 import { useDataStore } from '@/store/dataStore'
 import { Modal } from '@/components/ui/Modal'
@@ -35,6 +35,7 @@ export function TaskFormModal({ open, onClose, task }: TaskFormModalProps) {
   const [status, setStatus] = useState<AccountStatus>('inactive')
   const [rows, setRows] = useState<TaskFieldConfig[]>([])
   const [error, setError] = useState<string | null>(null)
+  const [busy, setBusy] = useState(false)
 
   useEffect(() => {
     if (!open) return
@@ -48,6 +49,7 @@ export function TaskFormModal({ open, onClose, task }: TaskFormModalProps) {
     setStatus(task?.status ?? 'inactive')
     setRows(task?.fields.map((f) => ({ ...f })) ?? [])
     setError(null)
+    setBusy(false)
   }, [open, task, periods])
 
   const total = useMemo(
@@ -101,23 +103,34 @@ export function TaskFormModal({ open, onClose, task }: TaskFormModalProps) {
     )
   }
 
-  const handleSubmit = (event: FormEvent) => {
+  const handleSubmit = async (event: FormEvent) => {
     event.preventDefault()
+    if (busy) return
     setError(null)
-    const input = {
-      name,
-      description,
-      type,
-      levelIds,
-      periodId,
-      status,
-      fields: rows.map((r) => ({ fieldId: r.fieldId, maxScore: Number(r.maxScore) })),
-    }
-    const result = task ? updateTask(task.id, input) : addTask(input)
-    if (result.ok) {
-      onClose()
-    } else {
-      setError(`errors.${result.error}`)
+    setBusy(true)
+    try {
+      const input = {
+        name,
+        description,
+        type,
+        levelIds,
+        periodId,
+        status,
+        fields: rows.map((r) => ({
+          fieldId: r.fieldId,
+          maxScore: Number(r.maxScore),
+        })),
+      }
+      const result = task
+        ? await updateTask(task.id, input)
+        : await addTask(input)
+      if (result.ok) {
+        onClose()
+      } else {
+        setError(`errors.${result.error}`)
+      }
+    } finally {
+      setBusy(false)
     }
   }
 
@@ -132,7 +145,8 @@ export function TaskFormModal({ open, onClose, task }: TaskFormModalProps) {
           <Button variant="outline" onClick={onClose}>
             {t('common.cancel')}
           </Button>
-          <Button type="submit" form="task-form">
+          <Button type="submit" form="task-form" disabled={busy}>
+            {busy && <Loader2 className="h-4 w-4 animate-spin" />}
             {t('common.save')}
           </Button>
         </>

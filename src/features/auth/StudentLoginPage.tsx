@@ -24,13 +24,13 @@ export function StudentLoginPage() {
     return <Navigate to={roleHome[user.role]} replace />
   }
 
-  const handleSubmit = (event: FormEvent) => {
+  const handleSubmit = async (event: FormEvent) => {
     event.preventDefault()
     setError(null)
     setSubmitting(true)
 
     try {
-      const result = loginStudent(identifier)
+      const result = await loginStudent(identifier)
       if (result.ok) {
         navigate(roleHome.student, { replace: true })
       } else {
@@ -59,7 +59,10 @@ export function StudentLoginPage() {
           <Input
             id="identifier"
             value={identifier}
-            onChange={(e) => setIdentifier(e.target.value)}
+            onChange={(e) => {
+              setIdentifier(e.target.value)
+              setError(null)
+            }}
             placeholder={t('login.studentCodePlaceholder')}
             autoComplete="username"
             autoFocus

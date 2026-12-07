@@ -1,4 +1,7 @@
+import { useEffect } from 'react'
 import { HashRouter, Navigate, Route, Routes } from 'react-router-dom'
+import { useTranslation } from 'react-i18next'
+import { Loader2 } from 'lucide-react'
 import { usePreferences } from '@/hooks/usePreferences'
 import { useAuthStore } from '@/store/authStore'
 import { roleHome } from '@/lib/navigation'
@@ -6,6 +9,7 @@ import { RequireAuth } from '@/components/layout/RequireAuth'
 import { AppLayout } from '@/components/layout/AppLayout'
 import { StudentLoginPage } from '@/features/auth/StudentLoginPage'
 import { StaffLoginPage } from '@/features/auth/StaffLoginPage'
+import { AdminSetupPage } from '@/features/auth/AdminSetupPage'
 import { AdminDashboard } from '@/features/dashboard/AdminDashboard'
 import { EvaluatorDashboard } from '@/features/dashboard/EvaluatorDashboard'
 import { StudentDashboard } from '@/features/dashboard/StudentDashboard'
@@ -31,13 +35,32 @@ function RootRedirect() {
 }
 
 export default function App() {
+  const { t } = useTranslation()
   usePreferences()
+  const initialize = useAuthStore((s) => s.initialize)
+  const initialized = useAuthStore((s) => s.initialized)
+
+  useEffect(() => {
+    void initialize()
+  }, [initialize])
+
+  if (!initialized) {
+    return (
+      <div className="grid min-h-screen place-items-center bg-bg text-sm text-text-muted">
+        <span className="inline-flex items-center gap-2">
+          <Loader2 className="h-4 w-4 animate-spin" />
+          {t('common.loading')}
+        </span>
+      </div>
+    )
+  }
 
   return (
     <HashRouter>
       <Routes>
         <Route path="/login" element={<StudentLoginPage />} />
         <Route path="/staff/login" element={<StaffLoginPage />} />
+        <Route path="/setup" element={<AdminSetupPage />} />
         <Route path="/" element={<RootRedirect />} />
 
         <Route element={<RequireAuth role="admin" />}>
