@@ -11,7 +11,7 @@ export const supabaseConfig = {
 export const isSupabaseConfigured = url.length > 0 && anonKey.length > 0
 
 export const SUPABASE_CONFIG_MESSAGE =
-  'Supabase is not configured. Add VITE_SUPABASE_URL and VITE_SUPABASE_ANON_KEY to .env.local.'
+  'Supabase is not configured. Set VITE_SUPABASE_URL and VITE_SUPABASE_ANON_KEY in .env.local for local development, or as GitHub Actions secrets for deployment, then rebuild.'
 
 let client: SupabaseClient | null = null
 

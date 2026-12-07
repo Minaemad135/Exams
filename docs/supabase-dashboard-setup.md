@@ -205,6 +205,18 @@ This is expected for direct `anon` and `authenticated` table access. Use the RPC
 
 Expected when the app is not configured, has no valid session, or has not logged in. The app reads data through `rpc_load_data` after authentication.
 
+**Deployed site says Supabase is not configured**
+
+`.env.local` is ignored by git and is not uploaded to GitHub. Vite embeds `VITE_*` values at build time, so the deploy workflow must receive them as repository secrets:
+
+1. Open GitHub → repository → **Settings → Secrets and variables → Actions**.
+2. Add `VITE_SUPABASE_URL` and `VITE_SUPABASE_ANON_KEY` with the same values as `.env.local`.
+3. Open **Settings → Pages** and set **Source** to **GitHub Actions**.
+4. Re-run the **Deploy to GitHub Pages** workflow, or push a new commit.
+5. Confirm the workflow’s **Verify Supabase configuration** step passes before the build.
+
+If the values are missing, the updated workflow fails the build instead of deploying a broken site.
+
 ## 12. RPC Surface
 
 Public RPCs are named `rpc_*` and are called through Supabase REST using the `anon` key.

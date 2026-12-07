@@ -73,7 +73,7 @@
     "subtitle": "أنشئ كلمة المرور الأولى لحساب المدير.",
     "loading": "جارٍ التحقق من حالة الإعداد…",
     "notConfigured": "لم يتم إعداد Supabase بعد.",
-    "configHint": "أضف VITE_SUPABASE_URL و VITE_SUPABASE_ANON_KEY إلى ملف .env.local ثم أعد تشغيل خادم التطوير.",
+    "configHint": "أضف VITE_SUPABASE_URL و VITE_SUPABASE_ANON_KEY إلى ملف .env.local للتطوير المحلي، أو كأسرار GitHub Actions للنشر، ثم أعد البناء.",
     "alreadyInitialized": "تم إعداد حساب المدير بالفعل.",
     "success": "حساب المدير جاهز. يمكنك تسجيل الدخول الآن.",
     "goToLogin": "الذهاب إلى دخول الإدارة والخدام",

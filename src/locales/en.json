@@ -73,7 +73,7 @@
     "subtitle": "Create the first administrator password.",
     "loading": "Checking setup status…",
     "notConfigured": "Supabase is not configured yet.",
-    "configHint": "Add VITE_SUPABASE_URL and VITE_SUPABASE_ANON_KEY to .env.local, then restart the dev server.",
+    "configHint": "Add VITE_SUPABASE_URL and VITE_SUPABASE_ANON_KEY to .env.local for local development, or as GitHub Actions secrets for deployment, then rebuild.",
     "alreadyInitialized": "The administrator account is already set up.",
     "success": "The administrator account is ready. You can sign in now.",
     "goToLogin": "Go to staff login",
