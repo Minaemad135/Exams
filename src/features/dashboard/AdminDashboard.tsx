@@ -467,8 +467,8 @@ export function AdminDashboard() {
         </Card>
       </div>
 
-      <div className="grid gap-4 lg:grid-cols-[1.6fr_1fr]">
-        <Card>
+      <div className="grid min-w-0 gap-4 lg:grid-cols-[1.6fr_1fr]">
+        <Card className="min-w-0">
           <CardHeader>
             <h2 className="text-sm font-semibold text-text">
               {t('dashboard.recentActivity')}
@@ -541,7 +541,7 @@ export function AdminDashboard() {
           </CardBody>
         </Card>
 
-        <Card>
+        <Card className="min-w-0">
           <CardHeader>
             <h2 className="text-sm font-semibold text-text">
               {t('dashboard.quickAccess')}
